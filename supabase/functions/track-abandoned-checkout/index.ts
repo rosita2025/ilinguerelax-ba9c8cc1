@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
         .ilike("buyer_email", email)
         .gte("created_at", since)
         .limit(5);
-      if ((mp ?? []).some((r: any) => !["rejected", "cancelled", "canceled"].includes(String(r?.status || "").toLowerCase()))) {
+      if ((mp ?? []).some((r: any) => !["rejected", "cancelled", "canceled", "spei_sin_confirmar"].includes(String(r?.status || "").toLowerCase()))) {
         await supabase.from("persistent_carts").update({ converted: true }).ilike("email", email);
         return new Response(JSON.stringify({ ok: true, skipped: "manual_payment_submitted" }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -35,6 +35,7 @@ import { MANUAL_BANKS, isManualBankId, manualBankFor, bankAmount, bankTitle, ban
 import yapeLogo from "@/assets/yape-logo.webp";
 import oxxoLogo from "@/assets/oxxo-logo.webp";
 import speiLogo from "@/assets/spei-logo.webp";
+import { SPEI_INTENT_DELAY_MS, SPEI_INTENT_NOTE, SPEI_UNCONFIRMED, speiIntentOrderNumber, speiIntentSignature } from "@/lib/speiIntent";
 import mercadopagoLogo from "@/assets/mercadopago-logo.webp";
 import nequiLogo from "@/assets/nequi-logo.webp";
 import addiLogo from "@/assets/addi-logo.webp";
@@ -1868,6 +1869,42 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
       toast({ title: "Error Binance", description: errorMessage, variant: "destructive" });
     }
   };
+
+  // SPEI (México): quien copia la CLABE y paga en su banco muchas veces no vuelve a pulsar «Ya pagué» (sobre todo gente mayor), y el
+  // pedido se perdía como «carrito abandonado». Con la CLABE a la vista unos segundos (datos completos y total estable) se deja un
+  // registro «sin confirmar» que SOLO ve el admin en Pagos manuales; «Ya pagué» sigue igual y, al llegar, lo reemplaza.
+  useEffect(() => {
+    if (selectedMethod !== "clabe" || !valid || local.loading || items.length === 0) return;
+    const email = buyer.email.trim().toLowerCase();
+    const sig = speiIntentSignature(email, totalUsd, items.map((i) => i.id));
+    const timer = window.setTimeout(() => {
+      try {
+        if (sessionStorage.getItem("ilr_spei_intent") === sig) return;
+        sessionStorage.setItem("ilr_spei_intent", sig);
+      } catch { /* sin almacenamiento: se guarda igual */ }
+      void (async () => {
+        try {
+          await supabase.from("manual_payments").insert({
+            order_number: speiIntentOrderNumber(),
+            buyer_name: buyer.fullName.trim(),
+            buyer_email: email,
+            buyer_phone: buyer.phone ?? null,
+            buyer_country: (region.country || "MX").toUpperCase() || null,
+            amount_usd: Number(totalUsd),
+            amount_local: local.loading ? null : Number(local.amount ?? totalUsd),
+            currency_local: local.currency || "MXN",
+            method: "clabe_mx",
+            items: items.map((i) => ({ sku: i.id, name: i.name, quantity: i.quantity, price: i.price })),
+            status: SPEI_UNCONFIRMED,
+            notes: SPEI_INTENT_NOTE,
+          });
+        } catch (err) {
+          console.warn("[spei-intent] no se pudo registrar", err);
+        }
+      })();
+    }, SPEI_INTENT_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [selectedMethod, valid, local.loading, local.amount, local.currency, totalUsd, items, buyer.email, buyer.fullName, buyer.phone, region.country]);
 
   const copyClabe = async () => {
     try {

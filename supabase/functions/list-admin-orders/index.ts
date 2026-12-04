@@ -254,7 +254,7 @@ Deno.serve(async (req) => {
 
 
     const [manual, shopify, hotmart, digital, funnel, emailLog, products, access, paidEvents, shipments] = await Promise.all([
-      admin.from("manual_payments").select("*").order("created_at", { ascending: false }).limit(200),
+      admin.from("manual_payments").select("*").neq("status", "spei_sin_confirmar").order("created_at", { ascending: false }).limit(200),
       admin.from("shopify_sales").select("*").order("created_at", { ascending: false }).limit(200),
       admin.from("hotmart_purchases").select("*").order("created_at", { ascending: false }).limit(200),
       admin.from("digital_email_sends").select("*").order("created_at", { ascending: false }).limit(200),

@@ -11,6 +11,7 @@ import { adminCorsHeaders, assertAdminCsrf } from "../_shared/adminCsrf.ts";
 import { sendEmail } from "../_shared/brevo.ts";
 import { getPurchasedSkus } from "../_shared/purchasedSkus.ts";
 import { getPurchasedEmails } from "../_shared/purchasedEmails.ts";
+import { SPEI_REMINDER_STEPS, SPEI_SUBJECTS, buildSpeiReminderHtml } from "../_shared/speiReminder.ts";
 
 const corsHeaders = adminCorsHeaders;
 // Steps are measured in MINUTES. 30 min, 1440 min (1 día), 10080 min (7 días).
@@ -278,6 +279,9 @@ Deno.serve(async (req) => {
         }
 
         // Pago manual enviado (pendiente o aprobado) → no es abandono.
+        // SPEI sin confirmar (el comprador vio la CLABE y no pulsó «Ya pagué») NO cuenta como pago enviado: en vez del correo de
+        // «carrito abandonado» recibe uno propio que le pregunta si ya pagó (solo minuto 30 y día 1).
+        let speiMode = false;
         {
           const since = new Date(Date.now() - 14 * 86400000).toISOString();
           const { data: mp } = await admin
@@ -285,12 +289,15 @@ Deno.serve(async (req) => {
             .select("status")
             .ilike("buyer_email", email)
             .gte("created_at", since)
-            .limit(5);
-          if ((mp ?? []).some((r: any) => !["rejected", "cancelled", "canceled"].includes(String(r?.status || "").toLowerCase()))) {
+            .limit(10);
+          const statuses = (mp ?? []).map((r: any) => String(r?.status || "").toLowerCase());
+          if (statuses.some((st) => !["rejected", "cancelled", "canceled", "spei_sin_confirmar"].includes(st))) {
             await admin.from("persistent_carts").update({ converted: true }).eq("email", email);
             stat.skipped++;
             continue;
           }
+          speiMode = statuses.includes("spei_sin_confirmar");
+          if (speiMode && !(SPEI_REMINDER_STEPS as readonly number[]).includes(step)) { stat.skipped++; continue; }
         }
 
         // No enviar "carrito abandonado" si el cliente tiene un pago de dLocal
@@ -425,11 +432,13 @@ Deno.serve(async (req) => {
         const name = buyer.name || undefined;
         const coupon = step === 10080 ? "NEW10" : undefined;
 
-        const html = buildHtml({ name, products: products_list, step, coupon, primaryCta: recoverUrl });
+        const html = speiMode
+          ? buildSpeiReminderHtml({ name, email, productNames: products_list.map((p) => p.name), step, recoverUrl })
+          : buildHtml({ name, products: products_list, step, coupon, primaryCta: recoverUrl });
 
         const sendRes = await sendEmail({
           to: email,
-          subject: SUBJECTS_ES[step],
+          subject: speiMode ? (SPEI_SUBJECTS[step] ?? SUBJECTS_ES[step]) : SUBJECTS_ES[step],
           html,
           replyTo: "hola@ilinguerelax.com",
         });

@@ -9,6 +9,7 @@ import AdminNav from "@/components/admin/AdminNav";
 import ManualPaymentsTabs from "@/components/admin/ManualPaymentsTabs";
 import OrderReconcilePanel from "@/components/admin/OrderReconcilePanel";
 import { extractPaymentReference, methodLabel } from "@/lib/paymentReference";
+import { SPEI_UNCONFIRMED, visibleSpeiRows } from "@/lib/speiIntent";
 
 import { useAdminKey } from "@/components/admin/AdminGate";
 
@@ -24,7 +25,7 @@ interface ManualPayment {
   currency_local: string | null;
   method: string;
   items: Array<{ name: string; quantity: number; price?: number }>;
-  status: "pending" | "verified" | "rejected";
+  status: "pending" | "verified" | "rejected" | typeof SPEI_UNCONFIRMED;
   notes: string | null;
   verified_at: string | null;
   created_at: string;
@@ -33,7 +34,7 @@ interface ManualPayment {
   payment_reference_at?: string | null;
 }
 
-type Filter = "pending" | "verified" | "rejected" | "all";
+type Filter = "pending" | "unconfirmed" | "verified" | "rejected" | "all";
 
 const AdminManualPayments = () => {
   const { adminKey } = useAdminKey();
@@ -196,14 +197,18 @@ const AdminManualPayments = () => {
     } catch { /* noop */ }
   };
 
-  const counts = useMemo(() => ({
-    pending: orders.filter((o) => o.status === "pending").length,
-    verified: orders.filter((o) => o.status === "verified").length,
-    rejected: orders.filter((o) => o.status === "rejected").length,
-    all: orders.length,
-  }), [orders]);
+  // SPEI sin confirmar: el comprador vio la CLABE pero no pulsó «Ya pagué» (se oculta al avisar después y se deja el último por correo).
+  const shown = useMemo(() => visibleSpeiRows(orders), [orders]);
 
-  const filtered = orders.filter((o) => (filter === "all" ? true : o.status === filter));
+  const counts = useMemo(() => ({
+    pending: shown.filter((o) => o.status === "pending").length,
+    unconfirmed: shown.filter((o) => o.status === SPEI_UNCONFIRMED).length,
+    verified: shown.filter((o) => o.status === "verified").length,
+    rejected: shown.filter((o) => o.status === "rejected").length,
+    all: shown.length,
+  }), [shown]);
+
+  const filtered = shown.filter((o) => (filter === "all" ? true : filter === "unconfirmed" ? o.status === SPEI_UNCONFIRMED : o.status === filter));
 
   return (
     <>
@@ -227,9 +232,10 @@ const AdminManualPayments = () => {
 
           <h2 className="text-lg font-semibold mb-3">Pagos manuales (Yape · Plin · Binance · SPEI · transferencias)</h2>
           <div className="flex gap-2 mb-6 flex-wrap">
-            {(["pending", "verified", "rejected", "all"] as const).map((f) => (
+            {(["pending", "unconfirmed", "verified", "rejected", "all"] as const).map((f) => (
               <Button key={f} variant={filter === f ? "default" : "outline"} size="sm" onClick={() => setFilter(f)}>
                 {f === "pending" ? `⏳ Pendientes (${counts.pending})` :
+                 f === "unconfirmed" ? `❓ SPEI sin confirmar (${counts.unconfirmed})` :
                  f === "verified" ? `✅ Verificadas (${counts.verified})` :
                  f === "rejected" ? `❌ Rechazadas (${counts.rejected})` :
                  `📋 Todas (${counts.all})`}
@@ -254,10 +260,11 @@ const AdminManualPayments = () => {
                       </button>
                       <span className={`text-xs px-2 py-0.5 rounded-full ${
                         o.status === "pending" ? "bg-amber-100 text-amber-800" :
+                        o.status === SPEI_UNCONFIRMED ? "bg-sky-100 text-sky-800" :
                         o.status === "verified" ? "bg-green-100 text-green-800" :
                         "bg-red-100 text-red-800"
                       }`}>
-                        {o.status}
+                        {o.status === SPEI_UNCONFIRMED ? "sin confirmar" : o.status}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {new Date(o.created_at).toLocaleString("es-PE")}
@@ -305,6 +312,13 @@ const AdminManualPayments = () => {
                     <div className="text-xs font-medium text-foreground mt-0.5">{methodLabel(o.method)}</div>
                   </div>
                 </div>
+
+                {o.status === SPEI_UNCONFIRMED && (
+                  <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                    <strong>El comprador vio la CLABE pero NO pulsó «Ya pagué».</strong> Si en tu banco (Meru) ya llegó un depósito con este monto o este nombre,
+                    pulsa <strong>Verificar</strong> y se le envía su acceso. Si no llegó nada, no hagas nada o pulsa Rechazar.
+                  </div>
+                )}
 
                 {o.items?.length > 0 && (
                   <ul className="text-sm text-muted-foreground border-t border-border pt-2 space-y-0.5">
@@ -382,7 +396,7 @@ const AdminManualPayments = () => {
                       <X className="w-4 h-4 mr-1" /> Rechazar
                     </Button>
                   )}
-                  {o.status !== "pending" && (
+                  {o.status !== "pending" && o.status !== SPEI_UNCONFIRMED && (
                     <Button size="sm" variant="ghost" onClick={() => runAction("reset", o.id)}>
                       <RotateCcw className="w-4 h-4 mr-1" /> Reabrir
                     </Button>

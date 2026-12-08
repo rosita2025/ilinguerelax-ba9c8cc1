@@ -22,6 +22,13 @@
       "when": 1793727808233,
       "tag": "0002_checkout_hits_campaign",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796763247222,
+      "tag": "0003_restrict_digital_products_public_read",
+      "breakpoints": true
     }
   ]
 }

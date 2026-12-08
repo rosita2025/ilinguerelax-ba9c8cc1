@@ -169,7 +169,7 @@ Deno.serve(async (req) => {
 
     const { data: manualRows } = await admin
       .from("manual_payments")
-      .select("buyer_email, status")
+      .select("buyer_email, status, verified_at")
       .eq("order_number", orderNumber)
       .limit(5);
 
@@ -178,7 +178,12 @@ Deno.serve(async (req) => {
       const c = canonical(e.customer_email);
       if (c) owners.add(c);
     }
-    for (const m of manualRows ?? []) {
+    // Solo un pago manual verificado por el admin (desde el servidor) cuenta:
+    // cualquiera puede crear una fila "pendiente" desde la tienda.
+    const verifiedManual = (manualRows ?? []).filter((m) =>
+      m.verified_at && ["verified", "completed", "paid", "approved"].includes(String(m.status ?? "").toLowerCase())
+    );
+    for (const m of verifiedManual) {
       const c = canonical(m.buyer_email);
       if (c) owners.add(c);
     }
@@ -192,9 +197,7 @@ Deno.serve(async (req) => {
     let paid = (events ?? []).some(
       (e) => e.event === "payment_paid" || isSettledStatus(e.status),
     );
-    paid = paid || (manualRows ?? []).some((m) =>
-      ["verified", "completed", "paid", "approved"].includes(String(m.status ?? "").toLowerCase())
-    );
+    paid = paid || verifiedManual.length > 0;
 
     const provider = (events ?? []).map((e) => e.provider).filter(Boolean).pop() ?? null;
 
@@ -337,7 +340,21 @@ Deno.serve(async (req) => {
       console.warn("[order-delivery] token:", e instanceof Error ? e.message : String(e));
     }
 
-    return json({ found: true, paid: true, items, downloadUrl, stripeCustomerId, orderNumber });
+    // Sin la sesión secreta de Stripe, el número de pedido + correo no prueban
+    // que quien pregunta es el dueño del correo: el enlace solo se devuelve en
+    // las primeras horas tras el pago (la página de «gracias»); después llega
+    // únicamente por correo.
+    if (!parsed.data.sessionId) {
+      const times = [
+        ...(events ?? []).filter((e) => e.event === "payment_paid" || isSettledStatus(e.status)).map((e) => e.created_at),
+        ...verifiedManual.map((m) => m.verified_at),
+      ].map((t) => new Date(String(t)).getTime()).filter((t) => Number.isFinite(t));
+      const paidAt = times.length ? Math.max(...times) : 0;
+      const recent = paidAt > 0 && Date.now() - paidAt < 6 * 3600 * 1000;
+      if (!recent) downloadUrl = null;
+    }
+
+    return json({ found: true, paid: true, items, downloadUrl, stripeCustomerId: parsed.data.sessionId ? stripeCustomerId : null, orderNumber });
 
   } catch (err) {
     console.error("order-delivery error:", err);

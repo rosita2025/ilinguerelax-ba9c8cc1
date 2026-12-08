@@ -324,6 +324,7 @@ export default function CheckoutSuccess() {
           customerPhone: buyer.phone ?? "",
           customerCountry: country,
           originalOrderId: orderNumber,
+          sessionId: paymentId,
         },
       });
       if (error) throw error;

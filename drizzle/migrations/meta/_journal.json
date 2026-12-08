@@ -29,6 +29,20 @@
       "when": 1796763247222,
       "tag": "0003_restrict_digital_products_public_read",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796764942290,
+      "tag": "0004_restrict_manual_payment_inserts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796765050991,
+      "tag": "0005_block_public_hotmart_funnel_events",
+      "breakpoints": true
     }
   ]
 }

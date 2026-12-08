@@ -1,8 +1,8 @@
+import { adminInvoke } from "@/lib/adminInvoke";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link2, ExternalLink, Loader2, RefreshCw, Globe, Shield } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 interface BacklinksData {
@@ -72,7 +72,7 @@ const BacklinksCard = () => {
   const load = async () => {
     setLoading(true);
     try {
-      const { data: res, error } = await supabase.functions.invoke("semrush-backlinks", {
+      const { data: res, error } = await adminInvoke("semrush-backlinks", {
         body: { target: "ilinguerelax.com", target_type: "root_domain" },
       });
       if (error) throw error;

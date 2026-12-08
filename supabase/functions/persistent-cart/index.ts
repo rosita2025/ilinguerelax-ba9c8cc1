@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
     // Merge: keep any existing SKUs, add any new ones (dedupe by id, quantity=1 for digitals).
     const { data: existing } = await admin
       .from("persistent_carts")
-      .select("items, converted")
+      .select("items, converted, buyer, country, language")
       .eq("email", email)
       .maybeSingle();
 
@@ -121,23 +121,25 @@ Deno.serve(async (req) => {
     const payload: Record<string, unknown> = {
       email,
       items: merged,
-      buyer,
-      country,
-      language,
+      // Sin prueba de ser el dueño del correo, un carrito existente solo suma
+      // productos: no se pisan los datos del comprador ni su estado.
+      buyer: existing ? (existing.buyer ?? buyer) : buyer,
+      country: existing ? (existing.country ?? null) : country,
+      language: existing ? (existing.language ?? language) : language,
       last_activity: new Date().toISOString(),
     };
-    if (converted) payload.converted = true;
+    if (converted && !existing) payload.converted = true;
 
     const { data: row, error } = await admin
       .from("persistent_carts")
       .upsert(payload, { onConflict: "email" })
-      .select("cart_token, items")
+      .select("cart_token")
       .single();
 
     if (error) throw error;
 
     return new Response(JSON.stringify({
-      ok: true, cart_token: row?.cart_token, items: row?.items ?? merged,
+      ok: true, saved: !!row?.cart_token,
     }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     return new Response(JSON.stringify({ error: (e as Error).message }), {

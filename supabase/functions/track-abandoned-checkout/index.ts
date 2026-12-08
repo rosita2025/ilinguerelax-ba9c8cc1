@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
       const purchased = await getPurchasedSkus(supabase, email);
       const { data: existingCart } = await supabase
         .from("persistent_carts")
-        .select("items")
+        .select("items, buyer, country, language, converted")
         .eq("email", email)
         .maybeSingle();
       const merged = new Map<string, { id: string; q: number }>();
@@ -201,11 +201,13 @@ Deno.serve(async (req) => {
         .upsert({
           email,
           items: remaining,
-          buyer: { name, phone },
-          country: country || null,
-          language,
+          // Quien llama no prueba ser el dueño del correo: si el carrito ya existe,
+          // solo se suman productos; los datos del comprador no se pisan.
+          buyer: existingCart?.buyer ?? { name, phone },
+          country: existingCart ? (existingCart.country ?? null) : (country || null),
+          language: existingCart?.language ?? language,
           last_activity: new Date().toISOString(),
-          converted: remaining.length === 0,
+          converted: existingCart ? !!existingCart.converted && remaining.length === 0 : remaining.length === 0,
         }, { onConflict: "email" })
         .select("cart_token")
         .single();
@@ -312,7 +314,7 @@ Deno.serve(async (req) => {
     }
 
 
-    return new Response(JSON.stringify({ ok: true, brevoSynced, cartToken }), {
+    return new Response(JSON.stringify({ ok: true, brevoSynced, saved: !!cartToken }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

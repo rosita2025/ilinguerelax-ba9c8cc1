@@ -10,6 +10,7 @@ import { sendEmail } from '../_shared/brevo.ts';
 import { getPurchasedSkus } from '../_shared/purchasedSkus.ts';
 import { getDripCopy, type DripLang, type DripStepKey } from '../_shared/dripTemplates.ts';
 import { adminCorsHeaders, assertAdminCsrf } from '../_shared/adminCsrf.ts';
+import { assertInternalCall } from '../_shared/internalAuth.ts';
 
 const FROM = 'iLingue Relax <hola@ilinguerelax.com>';
 const REPLY_TO = 'hola@ilinguerelax.com';
@@ -68,6 +69,12 @@ Deno.serve(async (req) => {
         return json({ ok: false, error: String(e?.message || e) }, 500);
       }
     }
+  }
+
+  // El envío masivo solo lo lanza el cron (clave interna) o un admin con 2FA.
+  if (await assertInternalCall(req)) {
+    const adminBlock = await assertAdminCsrf(req);
+    if (adminBlock) return adminBlock;
   }
 
   const stats = { processed: 0, sent: 0, skipped: 0, failed: 0 };

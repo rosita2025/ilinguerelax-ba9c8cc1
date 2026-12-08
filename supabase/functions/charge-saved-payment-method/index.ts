@@ -1,6 +1,7 @@
 import { z } from "npm:zod@3.25.76";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 import { invokeInternalFunction } from "../_shared/invokeInternal.ts";
+import { resolveServerPricing } from "../_shared/catalogPricing.ts";
 
 const ZERO_DECIMAL_CURRENCIES = new Set([
   "bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga",
@@ -29,6 +30,9 @@ const BodySchema = z.object({
   customerPhone: z.string().optional().default(""),
   customerCountry: z.string().length(2),
   originalOrderId: z.string().optional(),
+  // Sesión (cs_) o pago (pi_) de Stripe de la compra original: prueba que quien
+  // pide el cobro es el comprador que acaba de pagar con esa tarjeta.
+  sessionId: z.string().trim().regex(/^(cs|pi)_[A-Za-z0-9_]{8,200}$/),
 });
 
 Deno.serve(async (req) => {
@@ -52,6 +56,51 @@ Deno.serve(async (req) => {
     const body = parsed.data;
     const stripe = createStripeClient(body.environment as StripeEnv);
 
+    // 1) La compra original debe existir, estar pagada, ser reciente y ser de
+    //    este mismo Customer y correo.
+    let origCustomer = "";
+    let origEmail = "";
+    let origCreated = 0;
+    let origPaid = false;
+    try {
+      if (body.sessionId.startsWith("cs_")) {
+        const cs = await stripe.checkout.sessions.retrieve(body.sessionId);
+        origCustomer = String(cs.customer ?? "");
+        origEmail = String(cs.customer_details?.email ?? cs.customer_email ?? "");
+        origCreated = cs.created;
+        origPaid = cs.payment_status === "paid";
+      } else {
+        const pi = await stripe.paymentIntents.retrieve(body.sessionId);
+        origCustomer = String(pi.customer ?? "");
+        origEmail = String(pi.receipt_email ?? "");
+        origCreated = pi.created;
+        origPaid = pi.status === "succeeded";
+      }
+    } catch (_) { /* inválida */ }
+    const ageOk = origCreated > 0 && Date.now() / 1000 - origCreated < 24 * 3600;
+    const emailOk = !origEmail || origEmail.trim().toLowerCase() === body.customerEmail.trim().toLowerCase();
+    if (!origPaid || !ageOk || !emailOk || !origCustomer || origCustomer !== body.stripeCustomerId) {
+      return new Response(JSON.stringify({ error: "forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // 2) El precio sale del catálogo del servidor, nunca del navegador.
+    let serverUsd: number;
+    try {
+      const pricing = await resolveServerPricing({
+        items: [{ id: body.upsellSku, quantity: 1, price: body.amountUsd }],
+        country: body.customerCountry,
+        currency: "USD",
+      });
+      serverUsd = pricing.totalUsd;
+      if (!(serverUsd > 0) || pricing.items.length !== 1) throw new Error("bad");
+    } catch (_) {
+      return new Response(JSON.stringify({ error: "invalid_product" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Busca el método de pago guardado más reciente de este Customer.
     const paymentMethods = await stripe.paymentMethods.list({
       customer: body.stripeCustomerId,
@@ -66,8 +115,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    const currency = body.currency.toLowerCase();
-    const amount = toStripeAmount(body.amountUsd, currency);
+    const currency = "usd";
+    const amount = toStripeAmount(serverUsd, currency);
 
     let paymentIntent;
     try {
@@ -84,8 +133,9 @@ Deno.serve(async (req) => {
           source: "post-purchase-upsell",
           sku: body.upsellSku,
           original_order: body.originalOrderId ?? "",
+          original_ref: body.sessionId,
         },
-      });
+      }, { idempotencyKey: `post-upsell:${body.sessionId}:${body.upsellSku}` });
     } catch (chargeErr) {
       const e = chargeErr as { code?: string; message?: string };
       // El banco pidió verificación extra (3D Secure) — no se puede cobrar
@@ -114,8 +164,8 @@ Deno.serve(async (req) => {
       customerCountry: body.customerCountry,
       orderId: paymentIntent.id,
       skus: [body.upsellSku],
-      amount: body.amountUsd,
-      currency: body.currency.toUpperCase(),
+      amount: serverUsd,
+      currency: "USD",
       provider: "stripe",
       idempotencyKey: `post-upsell:${paymentIntent.id}`,
     };

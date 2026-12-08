@@ -165,7 +165,16 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email, storeName, productType = "english" }: NotificationRequest = await req.json();
+    const raw = await req.json().catch(() => ({})) as Partial<NotificationRequest>;
+    const email = String(raw.email ?? "").trim().toLowerCase();
+    const productType = ["english", "spanish", "korean"].includes(String(raw.productType)) ? String(raw.productType) : "english";
+    // El nombre de la tienda va dentro del correo: solo texto simple y corto, sin HTML.
+    const storeName = String(raw.storeName ?? "").replace(/[<>"'&]/g, "").replace(/https?:\/\/\S+/gi, "").trim().slice(0, 80);
+    if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(email) || !storeName) {
+      return new Response(JSON.stringify({ error: "Datos inválidos" }), {
+        status: 400, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
 
     console.log(`Subscribing ${email} for ${storeName} notifications (${productType})`);
 
@@ -174,6 +183,20 @@ const handler = async (req: Request): Promise<Response> => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
+
+    // Un mismo correo recibe la confirmación una sola vez por producto: así la
+    // función no sirve para mandar correos repetidos a direcciones ajenas.
+    const { data: already } = await supabaseAdmin
+      .from("store_subscribers")
+      .select("id")
+      .eq("email", email)
+      .eq("product_type", productType)
+      .maybeSingle();
+    if (already) {
+      return new Response(JSON.stringify({ success: true, alreadySubscribed: true }), {
+        status: 200, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
 
     await supabaseAdmin
       .from("store_subscribers")

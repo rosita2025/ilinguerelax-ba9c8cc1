@@ -1,3 +1,4 @@
+import { assertAdminCsrf } from '../_shared/adminCsrf.ts';
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-admin-csrf, x-admin-2fa', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/semrush';
@@ -28,6 +29,8 @@ function rowsToObjects(payload: any): any[] {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const blocked = await assertAdminCsrf(req);
+  if (blocked) return blocked;
   try {
     const { target = 'ilinguerelax.com', target_type = 'root_domain' } = await req.json().catch(() => ({}));
 

@@ -1406,7 +1406,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
       if (selected === "transfer") { await payMercado("transfer"); return; }
       if (selected === "cash") { await payMercado("cash"); return; }
       
-      // yape → user uses "Ya pagué" button in the manual panel
+      // yape → el comprador usa el botón «Pagar con Yape» del panel manual
     } catch (err) {
       console.error("handleBuyNow error:", err);
       toast({
@@ -1722,7 +1722,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         buyer_phone: s.buyer.phone ?? null,
         buyer_country: (region.country || "").toUpperCase() || null,
         amount_usd: Number(totalUsd),
-        amount_local: local.loading ? null : Number(local.amount ?? totalUsd),
+        amount_local: local.loading ? null : Math.round(Number(local.amount ?? totalUsd) * 100) / 100,
         currency_local: local.currency || "USD",
         method: "binance_pay",
         items: s.items.map((i) => ({ sku: i.id, name: i.name, quantity: i.quantity, price: i.price })),
@@ -1816,7 +1816,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
             buyer_phone: buyer.phone ?? null,
             buyer_country: (region.country || "MX").toUpperCase() || null,
             amount_usd: Number(totalUsd),
-            amount_local: local.loading ? null : Number(local.amount ?? totalUsd),
+            amount_local: local.loading ? null : Math.round(Number(local.amount ?? totalUsd) * 100) / 100,
             currency_local: local.currency || "MXN",
             method: "clabe_mx",
             items: items.map((i) => ({ sku: i.id, name: i.name, quantity: i.quantity, price: i.price })),
@@ -1867,7 +1867,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         buyer_phone: s.buyer.phone ?? null,
         buyer_country: (region.country || "MX").toUpperCase() || null,
         amount_usd: Number(totalUsd),
-        amount_local: local.loading ? null : Number(local.amount ?? totalUsd),
+        amount_local: local.loading ? null : Math.round(Number(local.amount ?? totalUsd) * 100) / 100,
         currency_local: local.currency || "MXN",
         method: "clabe_mx",
         items: s.items.map((i) => ({ sku: i.id, name: i.name, quantity: i.quantity, price: i.price })),
@@ -3594,17 +3594,10 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                     <p className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
                       {region.loading ? (
                         <Skeleton className="h-8 w-32 mx-auto" />
-                      ) : (() => {
-                        const pricing = {
-                          priceUsd: currentUsdRef,
-                          currencyCode: currency,
-                          priceLabel: localTotalLabel,
-                          exchangeRate: totalLocal / currentUsdRef,
-                          finalPriceAmount: totalLocal,
-                        };
-                        const payload = getPaymentPayload(pricing, "manual", countryCode);
-                        return formatCurrencyAmount(Number(payload.amount), "PEN");
-                      })()}
+                      ) : (
+                        // El MISMO monto del botón «Pagar con Yape», del resumen y del pedido guardado (antes se redondeaba a soles enteros y podía faltar algún céntimo).
+                        finalPriceLabel
+                      )}
                     </p>
                     <p className="text-[11px] text-neutral-500 mt-1">{t.sendEquivalentSoles}</p>
                   </div>

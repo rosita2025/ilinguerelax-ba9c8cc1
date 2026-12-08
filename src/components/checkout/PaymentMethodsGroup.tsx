@@ -32,6 +32,7 @@ import hotmartLogoFull from "@/assets/hotmart-logo-full.webp";
 import paypalLogo from "@/assets/paypal-logo.png";
 import { PAYPAL_UNAVAILABLE } from "@/lib/paymentAvailability";
 import { MANUAL_BANKS, isManualBankId, manualBankFor, bankAmount, bankTitle, bankNote, bankText, type ManualBankId } from "@/lib/manualBankTransfers";
+import { YAPE_PHONE, YAPE_NAME, CLABE_NUMBER, CLABE_HOLDER, CLABE_BANK, ACH_HOLDER, ACH_ROUTING, ACH_ACCOUNT, ACH_ACCOUNT_TYPE, ACH_BANK, BREB_KEY, BREB_HOLDER, splitOffers, buildManualWaMessage } from "@/lib/manualPaymentDetails";
 import yapeLogo from "@/assets/yape-logo.webp";
 import oxxoLogo from "@/assets/oxxo-logo.webp";
 import speiLogo from "@/assets/spei-logo.webp";
@@ -260,26 +261,7 @@ function sectionLabel(section: MethodSection, language: string) {
 
 
 
-const YAPE_PHONE = "+51 972 119 741";
-const YAPE_NAME = "Carmen Rosa Aliaga Domínguez";
 const WHATSAPP_URL = "https://wa.me/12512724704";
-
-const CLABE_NUMBER = "646180546709905176";
-const CLABE_HOLDER = "Carmen Rosa Aliaga Domínguez";
-const CLABE_BANK = "STP (Sistema de Transferencias y Pagos)";
-
-// Transferencia ACH / Wire desde Estados Unidos (cuenta de EE. UU. a nombre de Youtumundial, vía Wise).
-// Solo sirve para transferencias NACIONALES de EE. UU. (no para transferencias internacionales).
-const ACH_HOLDER = "Youtumundial";
-const ACH_ROUTING = "101019628";
-const ACH_ACCOUNT = "218587714436";
-const ACH_ACCOUNT_TYPE = "Checking";
-const ACH_BANK = "Lead Bank (Wise)";
-
-// Transferencia Bre-B desde Colombia (cuenta virtual en COP; llave Bre-B). Mínimo COP 5.000 y máximo COP 12.000.000 por depósito; se acredita al instante.
-// Se verifica a mano (como SPEI y ACH): no pasa por dLocal Go.
-const BREB_KEY = "@CB9CI9T68";
-const BREB_HOLDER = "Carmen Rosa Aliaga";
 
 // dLocal Go — moneda de cobro por país (cuando dLocal la soporta).
 const DLOCAL_CURRENCY_BY_COUNTRY: Record<string, string> = {
@@ -1601,14 +1583,15 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     const orderNumber = `ILR-YP-${Math.floor(1000 + Math.random() * 9000)}`;
     const amountText = penBadge ?? (local.loading ? `USD $${totalUsd}` : local.formatted);
     const productList = s.items.map((i) => `• ${i.name} x${i.quantity}`).join("\n");
-    const msg =
-      `Hola! 👋 Acabo de pagar por Yape/Plin.\n\n` +
-      `📦 Orden: ${orderNumber}\n` +
-      `👤 Nombre: ${s.buyer.fullName.trim()}\n` +
-      `📧 Email: ${s.buyer.email.trim()}\n` +
-      `💰 Monto: ${amountText}\n\n` +
-      `Productos:\n${productList}\n\n` +
-      `Adjunto captura del pago. Gracias!`;
+    const msg = buildManualWaMessage({
+      methodLabel: "Yape / Plin",
+      orderNumber,
+      name: s.buyer.fullName.trim(),
+      email: s.buyer.email.trim(),
+      amountText: amountText,
+      items: s.items,
+      parentSku,
+    });
     const waUrl = `https://wa.me/12512724704?text=${encodeURIComponent(msg)}`;
 
     setMpLoading("yape");
@@ -1680,6 +1663,8 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         amount: amountText,
         method: "Yape/Plin",
         products: s.items.map((i) => `${i.name} x${i.quantity}`).join(" | "),
+        m: "yape",
+        extras: splitOffers(s.items, parentSku).extras.map((i) => i.name).join(" | "),
       }).toString();
       navigate(`/checkouts/pendiente-manual?${q}`);
     } catch (err) {
@@ -1714,15 +1699,16 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     const orderNumber = `ILR-BN-${Math.floor(1000 + Math.random() * 9000)}`;
     const amountText = local.loading ? `USD $${totalUsd}` : local.formatted;
     const productList = s.items.map((i) => `• ${i.name} x${i.quantity}`).join("\n");
-    const msg =
-      `Hola! 👋 Acabo de pagar por Binance Pay.\n\n` +
-      `📦 Orden: ${orderNumber}\n` +
-      `👤 Nombre: ${s.buyer.fullName.trim()}\n` +
-      `📧 Email: ${s.buyer.email.trim()}\n` +
-      `💰 Monto: ${amountText} (USD $${totalUsd})\n` +
-      `🔗 Red: ${binanceCfg.network}\n\n` +
-      `Productos:\n${productList}\n\n` +
-      `Adjunto captura del pago. Gracias!`;
+    const msg = buildManualWaMessage({
+      methodLabel: "Binance Pay",
+      orderNumber,
+      name: s.buyer.fullName.trim(),
+      email: s.buyer.email.trim(),
+      amountText: `${amountText} (USD $${totalUsd})`,
+      items: s.items,
+      parentSku,
+      extraLines: [`🔗 Red: ${binanceCfg.network}`],
+    });
     const waUrl = `https://wa.me/12512724704?text=${encodeURIComponent(msg)}`;
 
     setMpLoading("binance");
@@ -1797,6 +1783,8 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         amount: `${amountText} (USD $${totalUsd})`,
         method: "Binance Pay",
         products: s.items.map((i) => `${i.name} x${i.quantity}`).join(" | "),
+        m: "binance",
+        extras: splitOffers(s.items, parentSku).extras.map((i) => i.name).join(" | "),
       }).toString();
       navigate(`/checkouts/pendiente-manual?${q}`);
     } catch (err) {
@@ -1857,16 +1845,15 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     const orderNumber = `ILR-MX-${Math.floor(1000 + Math.random() * 9000)}`;
     const amountText = local.loading ? `USD $${totalUsd}` : local.formatted;
     const productList = s.items.map((i) => `• ${i.name} x${i.quantity}`).join("\n");
-    const msg =
-      `Hola! 👋 Acabo de pagar por SPEI / CLABE (México).\n\n` +
-      `📦 Orden: ${orderNumber}\n` +
-      `👤 Nombre: ${s.buyer.fullName.trim()}\n` +
-      `📧 Email: ${s.buyer.email.trim()}\n` +
-      `💰 Monto: ${amountText} (USD $${totalUsd})\n` +
-      `🏦 CLABE: ${CLABE_NUMBER}\n` +
-      `👤 Titular: ${CLABE_HOLDER}\n\n` +
-      `Productos:\n${productList}\n\n` +
-      `Adjunto captura del pago. Gracias!`;
+    const msg = buildManualWaMessage({
+      methodLabel: "SPEI / CLABE (México)",
+      orderNumber,
+      name: s.buyer.fullName.trim(),
+      email: s.buyer.email.trim(),
+      amountText: `${amountText} (USD $${totalUsd})`,
+      items: s.items,
+      parentSku,
+    });
     const waUrl = `https://wa.me/12512724704?text=${encodeURIComponent(msg)}`;
 
     setMpLoading("clabe");
@@ -1941,6 +1928,8 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         amount: `${amountText} (USD $${totalUsd})`,
         method: "SPEI / CLABE (México)",
         products: s.items.map((i) => `${i.name} x${i.quantity}`).join(" | "),
+        m: "clabe",
+        extras: splitOffers(s.items, parentSku).extras.map((i) => i.name).join(" | "),
       }).toString();
       navigate(`/checkouts/pendiente-manual?${q}`);
     } catch (err) {
@@ -1992,15 +1981,15 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     const amountText = `${formatCurrencyAmount(amountBank, bank.currency)}`;
     const productList = s.items.map((i) => `• ${i.name} x${i.quantity}`).join("\n");
     const accountLines = [`Titular: ${bank.holder}`, ...bank.fields.map((f) => `${f.label}: ${f.value}`)].join("\n");
-    const msg =
-      `Hola! 👋 Acabo de pagar por ${bank.methodLabel}.\n\n` +
-      `📦 Orden: ${orderNumber}\n` +
-      `👤 Nombre: ${s.buyer.fullName.trim()}\n` +
-      `📧 Email: ${s.buyer.email.trim()}\n` +
-      `💰 Monto: ${amountText} (USD $${totalUsd})\n` +
-      `🏦 ${accountLines.replace(/\n/g, " · ")}\n\n` +
-      `Productos:\n${productList}\n\n` +
-      `Adjunto captura del pago. Gracias!`;
+    const msg = buildManualWaMessage({
+      methodLabel: bank.methodLabel,
+      orderNumber,
+      name: s.buyer.fullName.trim(),
+      email: s.buyer.email.trim(),
+      amountText: `${amountText} (USD $${totalUsd})`,
+      items: s.items,
+      parentSku,
+    });
     const waUrl = `https://wa.me/12512724704?text=${encodeURIComponent(msg)}`;
 
     setMpLoading(bid);
@@ -2079,6 +2068,8 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         amount: `${amountText} (USD $${totalUsd})`,
         method: bank.methodLabel,
         products: s.items.map((i) => `${i.name} x${i.quantity}`).join(" | "),
+        m: bid,
+        extras: splitOffers(s.items, parentSku).extras.map((i) => i.name).join(" | "),
       }).toString();
       navigate(`/checkouts/pendiente-manual?${q}`);
     } catch (err) {
@@ -2097,16 +2088,15 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     const amountLocal = local.loading ? Number(totalUsd) : Number(local.amount ?? totalUsd);
     const currencyLocal = local.loading ? "USD" : (local.currency || "COP");
     const productList = s.items.map((i) => `• ${i.name} x${i.quantity}`).join("\n");
-    const msg =
-      `Hola! 👋 Acabo de pagar por transferencia Bre-B (Colombia).\n\n` +
-      `📦 Orden: ${orderNumber}\n` +
-      `👤 Nombre: ${s.buyer.fullName.trim()}\n` +
-      `📧 Email: ${s.buyer.email.trim()}\n` +
-      `💰 Monto: ${amountText} (USD $${totalUsd})\n` +
-      `🔑 Llave Bre-B: ${BREB_KEY}\n` +
-      `👤 Titular: ${BREB_HOLDER}\n\n` +
-      `Productos:\n${productList}\n\n` +
-      `Adjunto captura del pago. Gracias!`;
+    const msg = buildManualWaMessage({
+      methodLabel: "transferencia Bre-B (Colombia)",
+      orderNumber,
+      name: s.buyer.fullName.trim(),
+      email: s.buyer.email.trim(),
+      amountText: `${amountText} (USD $${totalUsd})`,
+      items: s.items,
+      parentSku,
+    });
     const waUrl = `https://wa.me/12512724704?text=${encodeURIComponent(msg)}`;
 
     setMpLoading("bre_b_co");
@@ -2182,6 +2172,8 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         amount: `${amountText} (USD $${totalUsd})`,
         method: "Bre-B (Colombia)",
         products: s.items.map((i) => `${i.name} x${i.quantity}`).join(" | "),
+        m: "bre_b_co",
+        extras: splitOffers(s.items, parentSku).extras.map((i) => i.name).join(" | "),
       }).toString();
       navigate(`/checkouts/pendiente-manual?${q}`);
     } catch (err) {
@@ -2198,16 +2190,15 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     const orderNumber = `ILR-US-${Math.floor(1000 + Math.random() * 9000)}`;
     const amountText = `USD $${totalUsd}`;
     const productList = s.items.map((i) => `• ${i.name} x${i.quantity}`).join("\n");
-    const msg =
-      `Hola! 👋 Acabo de pagar por transferencia ACH / Wire (Estados Unidos).\n\n` +
-      `📦 Orden: ${orderNumber}\n` +
-      `👤 Nombre: ${s.buyer.fullName.trim()}\n` +
-      `📧 Email: ${s.buyer.email.trim()}\n` +
-      `💰 Monto: ${amountText}\n` +
-      `🏦 Ruta: ${ACH_ROUTING} · Cuenta: ${ACH_ACCOUNT}\n` +
-      `👤 Titular: ${ACH_HOLDER}\n\n` +
-      `Productos:\n${productList}\n\n` +
-      `Adjunto captura del pago. Gracias!`;
+    const msg = buildManualWaMessage({
+      methodLabel: "transferencia ACH / Wire (Estados Unidos)",
+      orderNumber,
+      name: s.buyer.fullName.trim(),
+      email: s.buyer.email.trim(),
+      amountText: amountText,
+      items: s.items,
+      parentSku,
+    });
     const waUrl = `https://wa.me/12512724704?text=${encodeURIComponent(msg)}`;
 
     setMpLoading("ach_us");
@@ -2286,6 +2277,8 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         amount: amountText,
         method: "ACH / Wire (USA)",
         products: s.items.map((i) => `${i.name} x${i.quantity}`).join(" | "),
+        m: "ach_us",
+        extras: splitOffers(s.items, parentSku).extras.map((i) => i.name).join(" | "),
       }).toString();
       navigate(`/checkouts/pendiente-manual?${q}`);
     } catch (err) {

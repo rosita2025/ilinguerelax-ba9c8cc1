@@ -27,6 +27,8 @@ const LEGAL_ALLOWLIST = [
   "src/components/checkout/PaymentMethodsGroup.tsx",
   // Cuentas de Wise (SEPA, Reino Unido, Canadá, China): igual que ACH, el banco exige el nombre del titular (dato dado por la dueña).
   "src/lib/manualBankTransfers.ts",
+  // Datos de las cuentas manuales (ACH a nombre del titular), reunidos en un solo archivo.
+  "src/lib/manualPaymentDetails.ts",
 ];
 
 function walk(dir: string, out: string[] = []): string[] {

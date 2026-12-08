@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useCheckoutPruebaStore } from "@/stores/checkoutStore";
@@ -6,14 +5,16 @@ import { isBuyerValid } from "@/components/checkout/BuyerInfoForm";
 import { useDisplayTotal } from "@/stores/checkoutDisplayTotal";
 
 /**
- * Barra fija inferior del checkout (solo móvil). Guía al comprador en 3 pasos, cada uno con su color:
+ * Barra fija inferior del checkout (SOLO celular y tableta). Es el ÚNICO botón de pagar en esos tamaños:
  *  1) Faltan datos        → «Llena tu nombre y correo»            (gris oscuro)  → lleva al formulario.
  *  2) Datos listos        → «Elige tu método de pago»             (verde marca)  → lleva a los métodos.
- *  3) Método elegido      → «Pagar con tarjeta · $15.00»          (amarillo)     → toca el botón real de pagar.
- * El precio es el mismo del botón de la página (con ofertas y cupón) y se actualiza solo.
- * En el paso 3 la barra se esconde mientras el botón real de pagar (`[data-pay-action]`) está a la vista, para no
- * mostrar dos botones iguales; si el método paga dentro de su propio formulario (p. ej. Stripe incrustado), la barra
- * lleva a ese formulario.
+ *  3) Método elegido      → «Pagar con tarjeta · $15.00»          (amarillo)     → paga.
+ * En el paso 3 la barra queda SIEMPRE visible (tarjeta, Yape, SPEI, ACH, OXXO, transferencias…): los botones de pagar de
+ * dentro de la página (`[data-pay-action]`) se esconden en celular (`max-lg:hidden`) y la barra pulsa el que corresponde
+ * al método elegido, así que el comprador ve las ofertas antes de pagar y nunca hay dos botones. En computadora no hay
+ * barra: se usan los botones de la página. Si el método paga dentro de su propio formulario (Stripe incrustado, Whop),
+ * no hay botón de la página y la barra lleva a ese formulario.
+ * El precio es el mismo del botón (con ofertas y cupón) y se actualiza solo.
  */
 export function StickyPayCTA() {
   const { language } = useI18n();
@@ -24,35 +25,6 @@ export function StickyPayCTA() {
   const price = useDisplayTotal((st) => st.price);
   const methodName = useDisplayTotal((st) => st.methodName);
   const step: 1 | 2 | 3 = !valid ? 1 : selectedMethod && methodName ? 3 : 2;
-
-  // ¿El botón real de pagar ya está en pantalla? (solo importa en el paso 3)
-  const [payVisible, setPayVisible] = useState(false);
-  useEffect(() => {
-    if (step !== 3) { setPayVisible(false); return; }
-    let raf = 0;
-    const check = () => {
-      raf = 0;
-      const vh = window.innerHeight;
-      const visible = Array.from(document.querySelectorAll<HTMLElement>("[data-pay-action]")).some((el) => {
-        const r = el.getBoundingClientRect();
-        return r.height > 0 && r.top < vh - 72 && r.bottom > 0;
-      });
-      setPayVisible(visible);
-    };
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(check); };
-    check();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    const timer = window.setInterval(schedule, 600); // el botón aparece/desaparece al cambiar de método u ofertas
-    return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.clearInterval(timer);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [step, selectedMethod]);
-
-  if (step === 3 && payVisible) return null;
 
   const t = (es: string, en: string, fr: string, it: string, pt: string) =>
     language === "en" ? en : language === "fr" ? fr : language === "it" ? it : language === "pt" ? pt : es;
@@ -73,12 +45,14 @@ export function StickyPayCTA() {
 
   const onTap = () => {
     if (step === 3) {
-      const real = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-pay-action]")).find((b) => !b.disabled && b.getBoundingClientRect().height > 0);
+      // El botón real (escondido en celular) hace todo: valida, guarda el pedido, abre WhatsApp / el pago, etc.
+      const real = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-pay-action]")).find((b) => !b.disabled);
       if (real) {
-        real.scrollIntoView({ behavior: "smooth", block: "center" });
         real.click();
         return;
       }
+      // Si el botón existe pero está ocupado (procesando), no se vuelve a pulsar.
+      if (document.querySelector("button[data-pay-action]")) return;
     }
     const el = document.getElementById(step === 1 ? "buyer-info-section" : "payment-methods-section");
     el?.scrollIntoView({ behavior: "smooth", block: "start" });

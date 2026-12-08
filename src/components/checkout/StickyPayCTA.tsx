@@ -1,7 +1,8 @@
-import { Lock, ChevronDown, ChevronUp, CreditCard } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { useCheckoutPruebaStore } from "@/stores/checkoutStore";
 import { isBuyerValid } from "@/components/checkout/BuyerInfoForm";
+import { useDisplayTotal } from "@/stores/checkoutDisplayTotal";
 
 /**
  * Barra fija en la parte inferior del checkout (solo móvil).
@@ -18,6 +19,7 @@ export function StickyPayCTA() {
   const hasPhysicalItems = useCheckoutPruebaStore((s) => s.hasPhysicalItems());
   const selectedMethod = useCheckoutPruebaStore((s) => s.selectedMethod);
   const valid = isBuyerValid(buyer, hasPhysicalItems);
+  const price = useDisplayTotal((st) => st.label);
 
   // Antes esta barra seguía visible incluso después de elegir un método de
   // pago (Stripe, Hotmart, transferencia, etc.), compitiendo con el botón
@@ -27,21 +29,9 @@ export function StickyPayCTA() {
   // falta, así que se oculta sola (no toca ninguna pasarela ni lógica de pago).
   if (valid && selectedMethod) return null;
 
-  const label = valid
-    ? (language === "en"
-        ? "Choose your payment method below"
-        : language === "pt"
-          ? "Escolha a forma de pagamento abaixo"
-          : language === "fr"
-            ? "Choisissez le mode de paiement ci-dessous"
-            : "Elige tu método de pago abajo")
-    : (language === "en"
-        ? "Complete your info above first"
-        : language === "pt"
-          ? "Complete seus dados acima primeiro"
-          : language === "fr"
-            ? "Complétez vos infos ci-dessus d'abord"
-            : "Completa tus datos arriba primero");
+  // Solo «Comprar · precio» (sin instrucciones): al tocarla lleva al paso que falta (datos o método de pago).
+  const buy = language === "en" ? "Buy" : language === "fr" ? "Acheter" : language === "it" ? "Acquista" : "Comprar";
+  const label = price ? `${buy} · ${price}` : buy;
 
   const scrollToTarget = () => {
     const el = document.getElementById(valid ? "payment-methods-section" : "buyer-info-section");
@@ -57,9 +47,8 @@ export function StickyPayCTA() {
           onClick={scrollToTarget}
           className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold text-base flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition-transform"
         >
-          {valid ? <CreditCard className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+          <Lock className="w-4 h-4" />
           <span>{label}</span>
-          {valid ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
         </button>
       </div>
     </div>

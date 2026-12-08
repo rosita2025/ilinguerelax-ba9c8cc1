@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { getAdCampaign } from "@/lib/metaAttribution";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -360,6 +360,18 @@ export default function Checkout() {
     ? { ...staticItem, ...(adminUpsells !== null ? { upsells: adminUpsells.length ? adminUpsells : undefined } : {}) }
     : null;
   const catalogItem = dbItem ?? mergedFromStatic;
+
+  // «Agrega a tu pedido y ahorra»: se mantiene estable (memo) y se entrega a PaymentMethodsGroup, que lo muestra debajo del método de pago, justo antes del botón de pagar.
+  const upsellSlot = useMemo(
+    () =>
+      catalogItem?.upsells?.length ? (
+        <SectionErrorBoundary name="upsell-panel" extra={{ slug: catalogItem.id }}>
+          <UpsellPanel upsells={catalogItem.upsells} mainProductId={catalogItem.id} />
+        </SectionErrorBoundary>
+      ) : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [catalogItem?.id, catalogItem?.upsells],
+  );
   // El checkout debe hablar el idioma del PÚBLICO OBJETIVO del producto
   // (ej. "Coreano para Hispanohablantes" = español), no el idioma detectado
   // del visitante — mismo criterio ya aplicado en la página de producto.
@@ -806,14 +818,8 @@ const SUPPORTED_UI_LANGS: readonly string[] = ["es", "en", "fr", "pt", "it"];
                   </div>
                 </SectionErrorBoundary>
 
-                {/* Orden del checkout (a pedido de la dueña): datos → extras (upsell) → método de pago.
-                    El Pago rápido sigue arriba: su texto «o completa tus datos abajo» va justo antes de los datos. */}
-                {catalogItem?.upsells?.length ? (
-                  <SectionErrorBoundary name="upsell-panel" extra={{ slug: catalogItem?.id }}>
-                    <UpsellPanel upsells={catalogItem.upsells} mainProductId={catalogItem.id} />
-                  </SectionErrorBoundary>
-                ) : null}
-
+                {/* Orden del checkout (a pedido de la dueña): datos → método de pago → «Agrega a tu pedido y ahorra» (upsell) → botón de pagar.
+                    El Pago rápido sigue arriba. El upsell se muestra dentro de PaymentMethodsGroup (`upsellSlot`), justo antes del botón de pagar. */}
                 <div id="payment-methods-section">
                   <SectionErrorBoundary name="payment-methods">
                     <Suspense
@@ -824,7 +830,7 @@ const SUPPORTED_UI_LANGS: readonly string[] = ["es", "en", "fr", "pt", "it"];
                         </div>
                       }
                     >
-                      <PaymentMethodsGroup parentSku={catalogItem?.adminSku ?? catalogItem?.id ?? slug ?? null} />
+                      <PaymentMethodsGroup parentSku={catalogItem?.adminSku ?? catalogItem?.id ?? slug ?? null} upsellSlot={upsellSlot} />
                     </Suspense>
                   </SectionErrorBoundary>
                 </div>

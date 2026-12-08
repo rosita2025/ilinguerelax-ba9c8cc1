@@ -510,7 +510,7 @@ const getStripeVisibleMethods = (language: string): Record<string, Omit<PaymentM
   ) as Record<string, Omit<PaymentMethodRow, "id" | "methodKey" | "badge">>;
 };
 
-export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku }: { parentSku?: string | null } = {}) {
+export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku, upsellSlot }: { parentSku?: string | null; /** «Agrega a tu pedido y ahorra»: se muestra debajo del método de pago, justo antes del botón de pagar (ver `upsellInRow`). */ upsellSlot?: React.ReactNode } = {}) {
   const navigate = useNavigate();
   const { items, buyer, coupon, couponPercent, selectedMethod, setSelectedMethod } = useCheckoutPruebaStore();
   const region = useRegionTier();
@@ -3106,6 +3106,11 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     }
   };
 
+  // ¿Se ve el botón general de pagar al final de la lista? (con tarjeta, transferencias manuales, Whop y dLocal tarjeta el botón de pagar va DENTRO de la fila elegida).
+  const genericPayVisible = !whopPanelOpen && !!selected && selected !== "yape" && selected !== "binance" && selected !== "clabe" && selected !== "ach_us" && selected !== "bre_b_co" && !isManualBankId(selected) && selected !== "dlocal_card" && !["card", "stripe_ach", "stripe_cashapp", "stripe_klarna", "stripe_bizum", "stripe_satispay", "stripe_ideal", "stripe_mbway", "stripe_crypto"].includes(selected);
+  // «Agrega a tu pedido y ahorra» va justo antes del botón de pagar: dentro de la fila elegida si su botón está ahí, y si no, encima del botón general (o al final de la lista si aún no hay botón).
+  const upsellInRow = !!upsellSlot && valid && !!selected && !genericPayVisible;
+
   return (
     <div id="payment-methods" ref={methodsAnchorRef} className="space-y-2 scroll-mt-24">
 
@@ -3476,6 +3481,10 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
 
 
 
+
+            {upsellInRow && isSelected && (
+              <div className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-3 sm:p-4">{upsellSlot}</div>
+            )}
 
             {isStripeRow && valid && selected === m.id && selectedCardRow === rowKey && selected === "card" && cardHostedOnly && (
               <div ref={stripeAnchorRef} className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-3 sm:p-4 scroll-mt-24 space-y-3">
@@ -4153,10 +4162,12 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         </div>
       )}
 
+      {!!upsellSlot && !upsellInRow && <div className="pt-3">{upsellSlot}</div>}
+
       {/* Con tarjeta no hay botón aparte (el de pagar es el de Stripe) y sin método elegido tampoco.
           Para transferencia, efectivo, dLocal Go y Hotmart se mantiene, sin monto en USD. */}
       {/* Con el pago de Whop abierto el botón es el de Whop: se oculta este para no tener dos botones. */}
-      {!whopPanelOpen && !!selected && selected !== "yape" && selected !== "binance" && selected !== "clabe" && selected !== "ach_us" && selected !== "bre_b_co" && !isManualBankId(selected) && selected !== "dlocal_card" && !["card", "stripe_ach", "stripe_cashapp", "stripe_klarna", "stripe_bizum", "stripe_satispay", "stripe_ideal", "stripe_mbway", "stripe_crypto"].includes(selected) && (
+      {genericPayVisible && (
         <button
           type="button"
           onClick={handleBuyNow}

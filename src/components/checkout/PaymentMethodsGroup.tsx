@@ -155,6 +155,36 @@ function LinkBadge() {
 const pick = (language: string, es: string, en: string, fr: string, it: string, pt: string) =>
   language === "en" ? en : language === "fr" ? fr : language === "it" ? it : language === "pt" ? pt : es;
 
+/** Nombre corto del método para la barra fija («Pagar con OXXO · MXN 184,50»): nunca largo; las transferencias van como «transferencia». */
+function methodShortName(id: string, language: string): string {
+  const transfer = pick(language, "transferencia", "bank transfer", "virement", "bonifico", "transferência");
+  if (isManualBankId(id)) return transfer;
+  switch (id) {
+    case "card": return pick(language, "tarjeta", "card", "carte", "carta", "cartão");
+    case "stripe_oxxo": return "OXXO";
+    case "yape": return "Yape";
+    case "binance": return "Binance";
+    case "clabe": return "SPEI";
+    case "bre_b_co": return "Bre-B";
+    case "ach_us": return pick(language, "transferencia ACH", "ACH transfer", "virement ACH", "bonifico ACH", "transferência ACH");
+    case "stripe_ach": case "dlocal_transfer": case "transfer": return transfer;
+    case "dlocal_cash": case "cash": return pick(language, "efectivo", "cash", "espèces", "contanti", "dinheiro");
+    case "dlocal_wallet": return pick(language, "billetera", "wallet", "portefeuille", "portafoglio", "carteira");
+    case "whop_addi": return "Addi";
+    case "stripe_cashapp": return "Cash App";
+    case "stripe_klarna": return "Klarna";
+    case "stripe_bizum": return "Bizum";
+    case "stripe_satispay": return "Satispay";
+    case "stripe_ideal": return "iDEAL";
+    case "stripe_mbway": return "MB WAY";
+    case "stripe_crypto": return "cripto";
+    case "paypal": return "PayPal";
+    case "mercadopago": return "Mercado Pago";
+    case "hotmart": return "Hotmart";
+    default: return pick(language, "tarjeta", "card", "carte", "carta", "cartão");
+  }
+}
+
 // Europa: no se ofrece Hotmart (en Europa se paga con Stripe: tarjeta, billeteras y métodos locales).
 // Klarna en el formulario de pago: EE. UU. (USD) y estos 10 países del euro. Mantener igual que KLARNA_EUR en create-express-intent.
 const KLARNA_COUNTRIES = new Set(["US", "AT", "BE", "DE", "ES", "FI", "FR", "IE", "IT", "NL", "PT"]);
@@ -576,11 +606,11 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
   // Solo moneda local en el precio (sin "· $10" en dólares): evita confundir dólares con moneda local.
   const usdSuffix = "";
   const finalPriceLabel = isActuallyShowingLocal ? `${priceBadge}${usdSuffix}` : "...";
-  // La barra fija de compra (StickyPayCTA) muestra este mismo precio: «Comprar · precio».
-  const setDisplayTotal = useDisplayTotal((st) => st.setLabel);
-  useEffect(() => {
-    setDisplayTotal(isActuallyShowingLocal ? finalPriceLabel : null);
-  }, [finalPriceLabel, isActuallyShowingLocal, setDisplayTotal]);
+  // Botón de pago de los métodos MANUALES (Yape, SPEI, ACH, Bre-B, transferencias…): «Pagar con Yape · S/ 33,75».
+  // Al tocarlo se registra el pedido como pendiente, se avisa por correo y se abre WhatsApp para enviar el comprobante
+  // (es lo que antes hacía «Ya pagué»; solo cambia el texto). El precio es el mismo que muestra su panel.
+  const payWith = (name: string, price: string = finalPriceLabel) =>
+    `${pick(language, "Pagar con", "Pay with", "Payer avec", "Paga con", "Pagar com")} ${name} · ${price}`;
   
   // Loading state detection for pricing across all components
   const pricingIsLoading = region.loading || local.loading;
@@ -590,6 +620,17 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
 
   const { trackPurchase } = usePurchaseTracking();
   const [selected, setSelected] = useState<Method | null>(null);
+
+  // La barra fija de compra (StickyPayCTA) dice «Pagar con {método} · {precio}»: se publica aquí el método elegido y su precio
+  // (el mismo del botón; en las transferencias con Wise es el monto en la moneda de la cuenta).
+  const publishPay = useDisplayTotal((st) => st.set);
+  useEffect(() => {
+    let price: string | null = isActuallyShowingLocal ? finalPriceLabel : null;
+    if (selected && isManualBankId(selected)) {
+      price = formatCurrencyAmount(bankAmount(MANUAL_BANKS[selected], local, Number(totalUsd)), MANUAL_BANKS[selected].currency);
+    }
+    publishPay({ price, methodName: selected ? methodShortName(selected, language) : null });
+  }, [selected, finalPriceLabel, isActuallyShowingLocal, local, totalUsd, language, publishPay]);
   // Método que el comprador tocó ANTES de llenar sus datos: se queda marcado y se confirma solo cuando los datos están completos (antes lo rebotaba al formulario sin marcar nada).
   const [earlyMethod, setEarlyMethod] = useState<Method | null>(null);
   const [selectedCardRow, setSelectedCardRow] = useState<string | null>(null);
@@ -3583,12 +3624,12 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                   </div>
                 </div>
 
-                <button
+                <button data-pay-action
                   type="button"
                   onClick={handleManualPaid}
                   className="w-full bg-[#742282] hover:bg-[#5e1b69] text-white font-bold py-4 rounded-xl transition-colors shadow-lg"
                 >
-                  {t.alreadyPaid}
+                  {payWith("Yape")}
                 </button>
 
                 <p className="text-[11px] text-center text-neutral-500 leading-relaxed">{t.yapeVerifiedBy}</p>
@@ -3678,12 +3719,12 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                   </div>
                 </div>
 
-                <button
+                <button data-pay-action
                   type="button"
                   onClick={handleBinancePaid}
                   className="w-full bg-[#F0B90B] hover:bg-[#d9a409] text-neutral-900 font-bold py-4 rounded-xl transition-colors shadow-lg"
                 >
-                  {t.alreadyPaid}
+                  {payWith("Binance")}
                 </button>
 
 
@@ -3800,13 +3841,13 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                     <p className="text-xs text-amber-900/80 dark:text-amber-300/80">{bankNote(bid, language)} {bankText("exact", language)}</p>
                   </div>
 
-                  <button
+                  <button data-pay-action
                     type="button"
                     onClick={() => handleManualBankPaid(bid)}
                     disabled={mpLoading === bid}
                     className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60"
                   >
-                    {t.alreadyPaid}
+                    {payWith(pick(language, "transferencia", "bank transfer", "virement", "bonifico", "transferência"), formatCurrencyAmount(amountBank, bank.currency))}
                   </button>
                 </div>
               );
@@ -3839,16 +3880,16 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                     </p>
                   </div>
 
-                  <p className="text-xs text-amber-900/80 dark:text-amber-300/80">{language === "en" ? "Send the exact amount, then tap \"I already paid\"." : "Envía el monto exacto y toca «Ya pagué»."}</p>
+                  <p className="text-xs text-amber-900/80 dark:text-amber-300/80">{language === "en" ? "Send the exact amount, then tap the button below: we open WhatsApp so you can send your receipt." : "Envía el monto exacto y luego toca el botón de abajo: te abrimos WhatsApp para enviar tu comprobante."}</p>
                 </div>
 
-                <button
+                <button data-pay-action
                   type="button"
                   onClick={handleBrebPaid}
                   disabled={mpLoading === "bre_b_co"}
                   className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60"
                 >
-                  {t.alreadyPaid}
+                  {payWith("Bre-B")}
                 </button>
               </div>
             )}
@@ -3923,13 +3964,13 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                   </div>
                 </div>
 
-                <button
+                <button data-pay-action
                   type="button"
                   onClick={handleAchPaid}
                   disabled={mpLoading === "ach_us"}
                   className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60"
                 >
-                  {t.alreadyPaid}
+                  {payWith(pick(language, "transferencia ACH", "ACH transfer", "virement ACH", "bonifico ACH", "transferência ACH"))}
                 </button>
 
                 <p className="text-[11px] text-center text-neutral-500 leading-relaxed">{t.yapeVerifiedBy}</p>
@@ -4002,12 +4043,12 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                   </div>
                 </div>
 
-                <button
+                <button data-pay-action
                   type="button"
                   onClick={handleClabePaid}
                   className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg"
                 >
-                  {t.alreadyPaid}
+                  {payWith("SPEI")}
                 </button>
 
                 <p className="text-[11px] text-center text-neutral-500 leading-relaxed">{t.yapeVerifiedBy}</p>
@@ -4042,6 +4083,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
       {valid && selected === "card" && cardHostedOnly && (
         <div className="pt-3 space-y-2">
         <button
+          data-pay-action
           type="button"
           disabled={hostedLoading}
           onClick={() => {
@@ -4052,7 +4094,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
           className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-emerald-600 text-base font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {hostedLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-          {pick(language, "Pagar con tarjeta", "Pay with card", "Payer par carte", "Paga con carta", "Pagar com cartão")} {finalPriceLabel}
+          {payWith(methodShortName("card", language))}
         </button>
         <p className="text-center text-[11px] text-neutral-500 dark:text-neutral-400">
           {pick(language, "Pago seguro procesado por Stripe", "Secure payment processed by Stripe", "Paiement sécurisé traité par Stripe", "Pagamento sicuro elaborato da Stripe", "Pagamento seguro processado pela Stripe")}
@@ -4065,6 +4107,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
       {/* Con el pago de Whop abierto el botón es el de Whop: se oculta este para no tener dos botones. */}
       {genericPayVisible && (
         <button
+          data-pay-action
           type="button"
           onClick={handleBuyNow}
           disabled={mpLoading !== null}
@@ -4078,7 +4121,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
           {mpLoading ? (
             <><Loader2 className="w-5 h-5 animate-spin" /> {t.redirecting}</>
           ) : (
-            <><Lock className="w-4 h-4" /> {selected === "hotmart" ? ((language === "es" ? "Pagar con Hotmart" : "Checkout with Hotmart")) : t.buyNow}</>
+            <><Lock className="w-4 h-4" /> {selected ? payWith(methodShortName(selected, language)) : t.buyNow}</>
           )}
         </button>
       )}

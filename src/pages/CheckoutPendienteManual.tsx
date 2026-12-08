@@ -17,7 +17,7 @@ const pick = (language: string, es: string, en: string, fr: string, it: string, 
   language === "en" ? en : language === "fr" ? fr : language === "it" ? it : language === "pt" ? pt : es;
 
 /** Fila con un dato y su botón «Copiar» (número de cuenta, CLABE, llave, monto, WhatsApp…). */
-function CopyRow({ label, value, language }: { label: string; value: string; language: string }) {
+function CopyRow({ label, value, language, mono = true }: { label: string; value: string; language: string; mono?: boolean }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -30,7 +30,7 @@ function CopyRow({ label, value, language }: { label: string; value: string; lan
     <div className="flex items-center justify-between gap-3 py-2.5 border-t first:border-t-0 border-border">
       <div className="min-w-0 text-left">
         <p className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground">{label}</p>
-        <p className="font-mono font-bold text-base break-all">{value}</p>
+        <p className={mono ? "font-mono font-bold text-base break-all" : "font-bold text-base break-words"}>{value}</p>
       </div>
       <button
         type="button"
@@ -121,7 +121,7 @@ export default function CheckoutPendienteManual() {
             {amount && <CopyRow label={pick(language, "Monto exacto", "Exact amount", "Montant exact", "Importo esatto", "Valor exato")} value={amount} language={language} />}
             {details && (
               <>
-                <CopyRow label={pick(language, "Titular", "Account holder", "Titulaire", "Intestatario", "Titular")} value={details.holder} language={language} />
+                <CopyRow label={pick(language, "Titular", "Account holder", "Titulaire", "Intestatario", "Titular")} value={details.holder} language={language} mono={false} />
                 {details.fields.map((f) => <CopyRow key={f.label} label={f.label} value={f.value} language={language} />)}
               </>
             )}

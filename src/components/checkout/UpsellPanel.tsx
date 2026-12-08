@@ -8,6 +8,7 @@ import { formatCurrencyAmount } from "@/i18n";
 import { useRegionTier } from "@/hooks/useRegionTier";
 import { trackHotmartEvent } from "@/hooks/useMetaPixel";
 import type { UpsellItem } from "@/config/checkoutCatalog";
+import { lightCoverUrl } from "@/lib/coverImage";
 
 interface Props {
   upsells: UpsellItem[];
@@ -231,11 +232,21 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
             >
               <div className="flex gap-3">
                 <div className="relative shrink-0">
+                  {/* Miniatura liviana (~200 px, WebP) en vez de la portada completa; si el servidor no la genera, cae a la original. */}
                   <img
-                    src={u.image}
+                    src={lightCoverUrl(u.image, 200, 70) ?? u.image}
                     alt=""
+                    width={96}
+                    height={96}
+                    decoding="async"
                     className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover bg-muted"
                     loading="lazy"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.dataset.fallback === "1") return;
+                      img.dataset.fallback = "1";
+                      img.src = u.image;
+                    }}
                   />
                   {hasDiscount && (
                     <span className="absolute -top-2 -left-2 bg-destructive text-destructive-foreground text-[11px] font-black leading-none px-1.5 py-1 rounded-md shadow">

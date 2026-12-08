@@ -3527,7 +3527,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
               </div>
             )}
 
-            {m.id === "dlocal_card" && isSelected && (
+            {m.id === "dlocal_card" && isSelected && valid && (
               <div className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4">
                 <DlocalSmartFields
                   country={country}
@@ -3556,7 +3556,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
               </div>
             )}
 
-            {m.id === "yape" && isSelected && (
+            {m.id === "yape" && isSelected && valid && (
               <div className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4 space-y-4">
                 <div className="bg-[#742282]/5 dark:bg-[#742282]/10 border border-[#742282]/20 dark:border-[#742282]/30 rounded-xl p-4 sm:p-5 space-y-4">
                   <div className="flex items-center gap-3 text-[#742282] dark:text-[#a356b1]">
@@ -3622,7 +3622,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
               </div>
             )}
 
-            {m.id === "binance" && isSelected && (
+            {m.id === "binance" && isSelected && valid && (
               <div className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4 space-y-4">
                 <div className="bg-[#F0B90B]/5 dark:bg-[#F0B90B]/10 border border-[#F0B90B]/20 dark:border-[#F0B90B]/30 rounded-xl p-4 sm:p-5 space-y-4 text-center">
                   <div className="flex flex-col items-center gap-2 text-[#b38a08] dark:text-[#F0B90B]">
@@ -3718,7 +3718,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
               </div>
             )}
 
-            {(m.id === "dlocal_cash" || m.id === "dlocal_transfer") && isSelected && dlocalNeedsDocument(country) && (
+            {(m.id === "dlocal_cash" || m.id === "dlocal_transfer") && isSelected && valid && dlocalNeedsDocument(country) && (
               <div className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4 space-y-3">
                 <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 p-3">
                   <p className="text-xs text-amber-800 dark:text-amber-300">
@@ -3780,7 +3780,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
               </Suspense>
             )}
 
-            {isManualBankId(m.id) && isSelected && (() => {
+            {isManualBankId(m.id) && isSelected && valid && (() => {
               const bank = MANUAL_BANKS[m.id];
               const bid = m.id;
               const amountBank = bankAmount(bank, local, Number(totalUsd));
@@ -3839,7 +3839,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
               );
             })()}
 
-            {m.id === "bre_b_co" && isSelected && (
+            {m.id === "bre_b_co" && isSelected && valid && (
               <div className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4 space-y-3">
                 <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 rounded-xl p-4 space-y-3">
                   <p className="font-bold text-base leading-tight text-amber-800 dark:text-amber-400">{language === "en" ? "Send it to our Bre-B key" : "Transfiere a nuestra llave Bre-B"}</p>
@@ -3880,7 +3880,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
               </div>
             )}
 
-            {m.id === "ach_us" && isSelected && (
+            {m.id === "ach_us" && isSelected && valid && (
               <div className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4 space-y-4">
                 <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 rounded-xl p-4 sm:p-5 space-y-4">
                   <div className="flex items-center gap-3 text-amber-800 dark:text-amber-400">
@@ -3963,7 +3963,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
               </div>
             )}
 
-            {m.id === "clabe" && isSelected && (
+            {m.id === "clabe" && isSelected && valid && (
               <div className="border-t border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 p-4 space-y-4">
                 <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30 rounded-xl p-4 sm:p-5 space-y-4">
                   <div className="flex items-center gap-3 text-amber-800 dark:text-amber-400">

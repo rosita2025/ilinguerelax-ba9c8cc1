@@ -162,21 +162,24 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
 
   if (!upsells?.length) return null;
 
-  const title = pick(language, "Agrega a tu pedido y ahorra", "Add to your order and save", "Ajoutez à votre commande et économisez", "Aggiungi al tuo ordine e risparmia", "Adicione ao seu pedido e economize");
+  const title = pick(language, "Suma a tu compra", "Add to your order", "Ajoutez à votre commande", "Aggiungi al tuo ordine", "Adicione ao seu pedido");
   const subtitle = pick(
     language,
-    "Marca la casilla de los que quieras sumar. El total se actualiza al instante.",
-    "Tick the box of the ones you want. Your total updates instantly.",
-    "Cochez ceux que vous voulez ajouter. Le total se met à jour tout de suite.",
-    "Spunta quelli che vuoi aggiungere. Il totale si aggiorna subito.",
-    "Marque a caixa dos que quiser adicionar. O total é atualizado na hora.",
+    "Se suma al total al instante. Puedes quitarlo cuando quieras.",
+    "It is added to your total instantly. You can remove it anytime.",
+    "Il s'ajoute au total tout de suite. Vous pouvez le retirer à tout moment.",
+    "Si aggiunge subito al totale. Puoi rimuoverlo quando vuoi.",
+    "É somado ao total na hora. Você pode remover quando quiser.",
   );
+  const addLabel = pick(language, "+ Agregar a tu compra", "+ Add to your order", "+ Ajouter à ma commande", "+ Aggiungi al mio ordine", "+ Adicionar ao meu pedido");
+  const addedLabel = pick(language, "Agregado a tu compra", "Added to your order", "Ajouté à votre commande", "Aggiunto al tuo ordine", "Adicionado ao seu pedido");
+  const removeLabel = pick(language, "Quitar", "Remove", "Retirer", "Rimuovi", "Remover");
 
   return (
     <section aria-labelledby="upsell-title" className="rounded-xl border border-border bg-card p-3 sm:p-4 space-y-3 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 id="upsell-title" className="font-bold text-sm sm:text-base leading-tight">
+          <h3 id="upsell-title" className="text-xs font-extrabold uppercase tracking-wider text-primary leading-tight">
             {title}
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
@@ -184,7 +187,7 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
         {totalSavings > 0 && <SavingsBadge usd={totalSavings} />}
       </div>
 
-      <div className="space-y-2" role="group" aria-labelledby="upsell-title">
+      <div className="space-y-3">
         {upsells.map((u) => {
           const added = items.some((i) => i.id === u.id);
           const shownPrice = effectivePrice(u);
@@ -193,99 +196,96 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
             ? Math.round(((originalOf(u) - bundleOf(u)) / originalOf(u)) * 100)
             : 0;
 
+          const toggle = () => {
+            if (added) {
+              removeItem(u.id);
+              return;
+            }
+            addItem({
+              id: u.id,
+              name: u.name,
+              price: shownPrice,
+              pricePen: u.pricePen,
+              image: u.image,
+              description: u.description,
+              quantity: 1,
+            });
+            // Señal intermedia para Meta (AddToCart) al sumar una oferta; siempre en USD, como el resto del pixel.
+            trackHotmartEvent("AddToCart", {
+              content_name: u.name,
+              content_ids: [u.id],
+              content_type: "product",
+              value: shownPrice,
+              currency: "USD",
+              num_items: 1,
+            });
+          };
+
           return (
-            <button
+            <article
               key={u.id}
-              type="button"
-              role="checkbox"
-              aria-checked={added}
-              onClick={() => {
-                if (added) {
-                  removeItem(u.id);
-                } else {
-                  addItem({
-                    id: u.id,
-                    name: u.name,
-                    price: shownPrice,
-                    pricePen: u.pricePen,
-                    image: u.image,
-                    description: u.description,
-                    quantity: 1,
-                  });
-                  // Antes no se avisaba a Facebook Ads cuando alguien
-                  // agregaba un upsell — el algoritmo no tenía esa señal
-                  // intermedia. Siempre en USD, como el resto del pixel.
-                  // Al vivir en este componente compartido, cubre todos los
-                  // productos (y los nuevos) sin tocarlos uno por uno.
-                  trackHotmartEvent("AddToCart", {
-                    content_name: u.name,
-                    content_ids: [u.id],
-                    content_type: "product",
-                    value: shownPrice,
-                    currency: "USD",
-                    num_items: 1,
-                  });
-                }
-              }}
-              className={`w-full text-left flex items-center gap-3 rounded-lg border-2 p-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
-                added
-                  ? "border-primary bg-primary/5"
-                  : "border-border bg-background hover:border-primary/50"
+              data-upsell-offer
+              className={`rounded-xl border-2 p-3 transition-colors ${
+                added ? "border-primary bg-primary/5" : "border-border bg-background"
               }`}
             >
-              {/* Casilla: vacía = sin agregar; con ✓ = agregado. Sin íconos «+» que parezcan un botón. */}
-              <span
-                aria-hidden="true"
-                className={`shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center transition ${
-                  added
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-muted-foreground/50 bg-background"
-                }`}
-              >
-                {added && <Check className="w-4 h-4" strokeWidth={3} />}
-              </span>
-
-              <div className="relative shrink-0">
-                <img
-                  src={u.image}
-                  alt=""
-                  className="w-12 h-12 rounded-md object-cover bg-muted"
-                  loading="lazy"
-                />
-                {hasDiscount && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-accent text-accent-foreground text-[10px] font-black leading-none px-1 py-0.5 rounded shadow">
-                    -{percentOff}%
-                  </span>
-                )}
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <p className="font-semibold text-[13px] leading-tight">
-                    {u.name}
-                  </p>
-                  {u.badge && (
-                    <span className="text-[10px] font-bold uppercase tracking-wide bg-accent/15 text-accent px-1.5 py-0.5 rounded">
-                      {u.badge}
+              <div className="flex gap-3">
+                <div className="relative shrink-0">
+                  <img
+                    src={u.image}
+                    alt=""
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover bg-muted"
+                    loading="lazy"
+                  />
+                  {hasDiscount && (
+                    <span className="absolute -top-2 -left-2 bg-destructive text-destructive-foreground text-[11px] font-black leading-none px-1.5 py-1 rounded-md shadow">
+                      -{percentOff}%
                     </span>
                   )}
                 </div>
-                <p
-                  className={`mt-0.5 text-[11px] font-semibold ${
-                    added ? "text-primary" : "text-muted-foreground"
-                  }`}
-                >
-                  {added
-                    ? pick(language, "✓ Agregado a tu pedido", "✓ Added to your order", "✓ Ajouté à votre commande", "✓ Aggiunto al tuo ordine", "✓ Adicionado ao seu pedido")
-                    : pick(language, "Agregar a mi pedido", "Add to my order", "Ajouter à ma commande", "Aggiungi al mio ordine", "Adicionar ao meu pedido")}
-                </p>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start gap-1.5 flex-wrap">
+                    <p className="font-bold text-sm leading-snug">{u.name}</p>
+                    {u.badge && !/^\s*-?\d+\s*%/.test(u.badge) && (
+                      <span className="text-[10px] font-bold uppercase tracking-wide bg-accent/15 text-accent px-1.5 py-0.5 rounded">
+                        {u.badge}
+                      </span>
+                    )}
+                  </div>
+                  {u.description && (
+                    <p className="mt-1 text-xs text-muted-foreground leading-snug line-clamp-2">{u.description}</p>
+                  )}
+                  <div className="mt-1.5 flex items-baseline gap-2">
+                    <Price usd={shownPrice} pen={u.pricePen} emphasis added={added} prefix="+" sku={u.id} />
+                    {hasDiscount && <Price usd={originalOf(u)} strike sku={u.id} />}
+                  </div>
+                </div>
               </div>
 
-              <div className="text-right shrink-0">
-                {hasDiscount && <Price usd={originalOf(u)} strike sku={u.id} />}
-                <Price usd={shownPrice} pen={u.pricePen} emphasis added={added} prefix="+" sku={u.id} />
-              </div>
-            </button>
+              {added ? (
+                <div className="mt-3 flex items-center gap-2">
+                  <div className="flex-1 flex h-11 items-center justify-center gap-1.5 rounded-lg bg-primary/10 text-primary text-sm font-bold">
+                    <Check className="w-4 h-4" strokeWidth={3} /> {addedLabel}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggle}
+                    className="h-11 shrink-0 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {removeLabel}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  className="mt-3 flex h-11 w-full items-center justify-center rounded-lg bg-foreground text-background text-sm font-bold hover:opacity-90 active:scale-[0.99] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  {addLabel}
+                </button>
+              )}
+            </article>
           );
         })}
       </div>

@@ -74,6 +74,7 @@ import { getPaymentPayload } from "@/lib/paymentGatewayRouter";
 import { useCountryTierRouting } from "@/hooks/useCountryTierRouting";
 import { useCheckoutTotal } from "@/hooks/useCheckoutTotal";
 import { UpsellPopup } from "@/components/checkout/UpsellPopup";
+import { useDisplayTotal } from "@/stores/checkoutDisplayTotal";
 import { loadCheckoutProduct } from "@/lib/checkoutProductCache";
 import type { UpsellItem } from "@/config/checkoutCatalog";
 
@@ -510,7 +511,7 @@ const getStripeVisibleMethods = (language: string): Record<string, Omit<PaymentM
   ) as Record<string, Omit<PaymentMethodRow, "id" | "methodKey" | "badge">>;
 };
 
-export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku }: { parentSku?: string | null } = {}) {
+export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku, upsellSlot }: { parentSku?: string | null; /** «Agrega a tu pedido y ahorra»: se muestra debajo del método de pago, justo antes del botón de pagar (ver `upsellInRow`). */ upsellSlot?: React.ReactNode } = {}) {
   const navigate = useNavigate();
   const { items, buyer, coupon, couponPercent, selectedMethod, setSelectedMethod } = useCheckoutPruebaStore();
   const region = useRegionTier();
@@ -578,6 +579,11 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
   // Solo moneda local en el precio (sin "· $10" en dólares): evita confundir dólares con moneda local.
   const usdSuffix = "";
   const finalPriceLabel = isActuallyShowingLocal ? `${priceBadge}${usdSuffix}` : "...";
+  // La barra fija de compra (StickyPayCTA) muestra este mismo precio: «Comprar · precio».
+  const setDisplayTotal = useDisplayTotal((st) => st.setLabel);
+  useEffect(() => {
+    setDisplayTotal(isActuallyShowingLocal ? finalPriceLabel : null);
+  }, [finalPriceLabel, isActuallyShowingLocal, setDisplayTotal]);
   
   // Loading state detection for pricing across all components
   const pricingIsLoading = region.loading || local.loading;
@@ -3106,6 +3112,9 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     }
   };
 
+  // ¿Se ve el botón general de pagar al final de la lista? (con tarjeta, transferencias manuales, Whop y dLocal tarjeta el botón de pagar va DENTRO de la fila elegida).
+  const genericPayVisible = !whopPanelOpen && !!selected && selected !== "yape" && selected !== "binance" && selected !== "clabe" && selected !== "ach_us" && selected !== "bre_b_co" && !isManualBankId(selected) && selected !== "dlocal_card" && !["card", "stripe_ach", "stripe_cashapp", "stripe_klarna", "stripe_bizum", "stripe_satispay", "stripe_ideal", "stripe_mbway", "stripe_crypto"].includes(selected);
+
   return (
     <div id="payment-methods" ref={methodsAnchorRef} className="space-y-2 scroll-mt-24">
 
@@ -3486,22 +3495,6 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                     "Nous vous menons à la page de paiement sécurisée de Stripe pour saisir votre carte. Ensuite, vous revenez ici.",
                     "Ti portiamo alla pagina di pagamento sicura di Stripe per inserire la carta di credito o debito. Poi torni qui.",
                     "Levamos você à página de pagamento segura da Stripe para inserir seu cartão. Depois você volta aqui.")}
-                </p>
-                <button
-                  type="button"
-                  disabled={hostedLoading}
-                  onClick={() => {
-                    logCheckoutAction("stripe_enlace_pago");
-                    void captureAbandonedCheckout("card", true);
-                    void payWithHostedFallback();
-                  }}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-emerald-600 text-base font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {hostedLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-                  {pick(language, "Pagar con tarjeta", "Pay with card", "Payer par carte", "Paga con carta", "Pagar com cartão")} {finalPriceLabel}
-                </button>
-                <p className="text-center text-[11px] text-neutral-500 dark:text-neutral-400">
-                  {pick(language, "Pago seguro procesado por Stripe", "Secure payment processed by Stripe", "Paiement sécurisé traité par Stripe", "Pagamento sicuro elaborato da Stripe", "Pagamento seguro processado pela Stripe")}
                 </p>
               </div>
             )}
@@ -4140,6 +4133,9 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         );
       })}
 
+      {/* Estructura como Hotmart: Tus datos → Método de pago → «Agrega a tu pedido y ahorra» (sección propia, nunca dentro de una fila de pago) → botón de pagar. */}
+      {!!upsellSlot && <div className="pt-3">{upsellSlot}</div>}
+
       {!valid && (
         <p className="text-xs text-center text-muted-foreground pt-2">
           {t.enableMethods}
@@ -4153,10 +4149,32 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         </div>
       )}
 
+      {/* Tarjeta con la página segura de Stripe: su botón de pagar va AL FINAL, después de «Agrega a tu pedido y ahorra» (antes estaba dentro de la fila de tarjeta). */}
+      {valid && selected === "card" && cardHostedOnly && (
+        <div className="pt-3 space-y-2">
+        <button
+          type="button"
+          disabled={hostedLoading}
+          onClick={() => {
+            logCheckoutAction("stripe_enlace_pago");
+            void captureAbandonedCheckout("card", true);
+            void payWithHostedFallback();
+          }}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-emerald-600 text-base font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {hostedLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+          {pick(language, "Pagar con tarjeta", "Pay with card", "Payer par carte", "Paga con carta", "Pagar com cartão")} {finalPriceLabel}
+        </button>
+        <p className="text-center text-[11px] text-neutral-500 dark:text-neutral-400">
+          {pick(language, "Pago seguro procesado por Stripe", "Secure payment processed by Stripe", "Paiement sécurisé traité par Stripe", "Pagamento sicuro elaborato da Stripe", "Pagamento seguro processado pela Stripe")}
+        </p>
+        </div>
+      )}
+
       {/* Con tarjeta no hay botón aparte (el de pagar es el de Stripe) y sin método elegido tampoco.
           Para transferencia, efectivo, dLocal Go y Hotmart se mantiene, sin monto en USD. */}
       {/* Con el pago de Whop abierto el botón es el de Whop: se oculta este para no tener dos botones. */}
-      {!whopPanelOpen && !!selected && selected !== "yape" && selected !== "binance" && selected !== "clabe" && selected !== "ach_us" && selected !== "bre_b_co" && !isManualBankId(selected) && selected !== "dlocal_card" && !["card", "stripe_ach", "stripe_cashapp", "stripe_klarna", "stripe_bizum", "stripe_satispay", "stripe_ideal", "stripe_mbway", "stripe_crypto"].includes(selected) && (
+      {genericPayVisible && (
         <button
           type="button"
           onClick={handleBuyNow}

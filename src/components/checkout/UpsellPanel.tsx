@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Check, Plus, Sparkles, Tag } from "lucide-react";
+import { Check, Tag } from "lucide-react";
 import { useCheckoutPruebaStore, itemPrice, type PruebaItem } from "@/stores/checkoutStore";
 import { useI18n } from "@/i18n/I18nContext";
 import { useLocalCurrency } from "@/hooks/useLocalCurrency";
@@ -162,22 +162,29 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
 
   if (!upsells?.length) return null;
 
+  const title = pick(language, "Agrega a tu pedido y ahorra", "Add to your order and save", "Ajoutez à votre commande et économisez", "Aggiungi al tuo ordine e risparmia", "Adicione ao seu pedido e economize");
+  const subtitle = pick(
+    language,
+    "Marca la casilla de los que quieras sumar. El total se actualiza al instante.",
+    "Tick the box of the ones you want. Your total updates instantly.",
+    "Cochez ceux que vous voulez ajouter. Le total se met à jour tout de suite.",
+    "Spunta quelli che vuoi aggiungere. Il totale si aggiorna subito.",
+    "Marque a caixa dos que quiser adicionar. O total é atualizado na hora.",
+  );
+
   return (
-    <div className="rounded-xl border-2 border-primary/50 bg-gradient-to-br from-primary/10 via-primary/5 to-background p-3 sm:p-4 space-y-2 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-primary text-primary-foreground">
-            <Sparkles className="w-3.5 h-3.5" />
-          </span>
-          <h3 className="font-bold text-sm leading-tight truncate">
-            {pick(language, "Agrega a tu pedido y ahorra", "Add to your order and save", "Ajoutez à votre commande et économisez", "Aggiungi al tuo ordine e risparmia", "Adicione ao seu pedido e economize")}
+    <section aria-labelledby="upsell-title" className="rounded-xl border border-border bg-card p-3 sm:p-4 space-y-3 shadow-sm">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 id="upsell-title" className="font-bold text-sm sm:text-base leading-tight">
+            {title}
           </h3>
+          <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
         </div>
         {totalSavings > 0 && <SavingsBadge usd={totalSavings} />}
       </div>
 
-      <div className="space-y-2">
-
+      <div className="space-y-2" role="group" aria-labelledby="upsell-title">
         {upsells.map((u) => {
           const added = items.some((i) => i.id === u.id);
           const shownPrice = effectivePrice(u);
@@ -190,7 +197,8 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
             <button
               key={u.id}
               type="button"
-              aria-pressed={added}
+              role="checkbox"
+              aria-checked={added}
               onClick={() => {
                 if (added) {
                   removeItem(u.id);
@@ -219,31 +227,29 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
                   });
                 }
               }}
-              className={`w-full text-left flex items-center gap-2.5 rounded-lg border-2 p-2 transition-all ${
+              className={`w-full text-left flex items-center gap-3 rounded-lg border-2 p-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
                 added
-                  ? "border-primary bg-primary/10 shadow-sm"
-                  : "border-border bg-background hover:border-primary/60 hover:bg-primary/[0.03]"
+                  ? "border-primary bg-primary/5"
+                  : "border-border bg-background hover:border-primary/50"
               }`}
             >
+              {/* Casilla: vacía = sin agregar; con ✓ = agregado. Sin íconos «+» que parezcan un botón. */}
               <span
-                className={`shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition ${
+                aria-hidden="true"
+                className={`shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center transition ${
                   added
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-muted-foreground/40 bg-background"
+                    : "border-muted-foreground/50 bg-background"
                 }`}
               >
-                {added ? (
-                  <Check className="w-3.5 h-3.5" strokeWidth={3} />
-                ) : (
-                  <Plus className="w-3.5 h-3.5 text-muted-foreground" />
-                )}
+                {added && <Check className="w-4 h-4" strokeWidth={3} />}
               </span>
 
               <div className="relative shrink-0">
                 <img
                   src={u.image}
                   alt=""
-                  className="w-11 h-11 rounded-md object-cover bg-muted"
+                  className="w-12 h-12 rounded-md object-cover bg-muted"
                   loading="lazy"
                 />
                 {hasDiscount && (
@@ -265,13 +271,13 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
                   )}
                 </div>
                 <p
-                  className={`text-[11px] font-semibold ${
+                  className={`mt-0.5 text-[11px] font-semibold ${
                     added ? "text-primary" : "text-muted-foreground"
                   }`}
                 >
-                  {added 
-                    ? pick(language, "✓ Añadido · toca para quitar", "✓ Added · tap to remove", "✓ Ajouté · touchez pour retirer", "✓ Aggiunto · tocca per rimuovere", "✓ Adicionado · toque para remover")
-                    : pick(language, "Toca para agregar", "Tap to add", "Touchez pour ajouter", "Tocca per aggiungere", "Toque para adicionar")}
+                  {added
+                    ? pick(language, "✓ Agregado a tu pedido", "✓ Added to your order", "✓ Ajouté à votre commande", "✓ Aggiunto al tuo ordine", "✓ Adicionado ao seu pedido")
+                    : pick(language, "Agregar a mi pedido", "Add to my order", "Ajouter à ma commande", "Aggiungi al mio ordine", "Adicionar ao meu pedido")}
                 </p>
               </div>
 
@@ -283,7 +289,6 @@ export function UpsellPanel({ upsells, mainProductId }: Props) {
           );
         })}
       </div>
-    </div>
-
+    </section>
   );
 }

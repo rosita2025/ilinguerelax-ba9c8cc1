@@ -1,11 +1,19 @@
 import { create } from "zustand";
 
 /**
- * Precio que se le muestra al comprador (el mismo del botón de pagar: moneda local, ya con ofertas y cupón).
- * Lo publica `PaymentMethodsGroup` y lo lee la barra fija de compra (`StickyPayCTA`), así el precio de la barra nunca discrepa del de los métodos de pago.
- * `null` mientras no se conoce (cargando): la barra muestra solo «Comprar».
+ * Lo que la barra fija de compra (`StickyPayCTA`) necesita saber del pago: el precio que ve el comprador
+ * (el mismo del botón de pagar: moneda local, con ofertas y cupón) y el nombre corto del método elegido
+ * («tarjeta», «OXXO», «Yape», «transferencia»…). Lo publica `PaymentMethodsGroup`.
+ * `price` es null mientras no se conoce (cargando) y `methodName` es null mientras no hay método elegido.
  */
-export const useDisplayTotal = create<{ label: string | null; setLabel: (label: string | null) => void }>((set) => ({
-  label: null,
-  setLabel: (label) => set((s) => (s.label === label ? s : { label })),
+type DisplayState = {
+  price: string | null;
+  methodName: string | null;
+  set: (v: { price: string | null; methodName: string | null }) => void;
+};
+
+export const useDisplayTotal = create<DisplayState>((set) => ({
+  price: null,
+  methodName: null,
+  set: (v) => set((s) => (s.price === v.price && s.methodName === v.methodName ? s : v)),
 }));

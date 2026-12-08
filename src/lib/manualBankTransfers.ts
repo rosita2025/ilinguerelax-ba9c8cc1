@@ -145,7 +145,7 @@ const COPY = {
   heading: { es: "Transfiere a nuestra cuenta", en: "Send the transfer to our account", fr: "Faites le virement vers notre compte", it: "Invia il bonifico al nostro conto", pt: "Faça a transferência para nossa conta" },
   holder: { es: "Titular", en: "Account holder", fr: "Titulaire", it: "Intestatario", pt: "Titular" },
   bank: { es: "Banco", en: "Bank", fr: "Banque", it: "Banca", pt: "Banco" },
-  exact: { es: "Envía el monto exacto y toca «Ya pagué».", en: "Send the exact amount, then tap \"I already paid\".", fr: "Envoyez le montant exact puis touchez « J'ai payé ».", it: "Invia l'importo esatto e tocca «Ho pagato».", pt: "Envie o valor exato e toque em «Já paguei»." },
+  exact: { es: "Envía el monto exacto y luego toca el botón de abajo: te abrimos WhatsApp para enviar tu comprobante.", en: "Send the exact amount, then tap the button below: we open WhatsApp so you can send your receipt.", fr: "Envoyez le montant exact puis touchez le bouton ci-dessous : nous ouvrons WhatsApp pour votre reçu.", it: "Invia l'importo esatto e tocca il pulsante qui sotto: apriamo WhatsApp per la ricevuta.", pt: "Envie o valor exato e toque no botão abaixo: abrimos o WhatsApp para enviar seu comprovante." },
   copied: { es: "Copiado", en: "Copied", fr: "Copié", it: "Copiato", pt: "Copiado" },
   shopPrice: { es: "Precio en la tienda", en: "Store price", fr: "Prix en boutique", it: "Prezzo nel negozio", pt: "Preço na loja" },
   sub: { es: "Paga desde tu banco · verificado en 1-24 h", en: "Pay from your bank · verified in 1-24h", fr: "Payez depuis votre banque · vérifié en 1-24 h", it: "Paga dalla tua banca · verificato in 1-24 h", pt: "Pague pelo seu banco · verificado em 1-24 h" },

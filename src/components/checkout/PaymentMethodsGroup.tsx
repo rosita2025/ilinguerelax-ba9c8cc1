@@ -3613,7 +3613,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                 <button data-pay-action
                   type="button"
                   onClick={handleManualPaid}
-                  className="w-full bg-[#742282] hover:bg-[#5e1b69] text-white font-bold py-4 rounded-xl transition-colors shadow-lg"
+                  className="w-full bg-[#742282] hover:bg-[#5e1b69] text-white font-bold py-4 rounded-xl transition-colors shadow-lg max-lg:hidden"
                 >
                   {payWith("Yape")}
                 </button>
@@ -3708,7 +3708,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                 <button data-pay-action
                   type="button"
                   onClick={handleBinancePaid}
-                  className="w-full bg-[#F0B90B] hover:bg-[#d9a409] text-neutral-900 font-bold py-4 rounded-xl transition-colors shadow-lg"
+                  className="w-full bg-[#F0B90B] hover:bg-[#d9a409] text-neutral-900 font-bold py-4 rounded-xl transition-colors shadow-lg max-lg:hidden"
                 >
                   {payWith("Binance")}
                 </button>
@@ -3831,7 +3831,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                     type="button"
                     onClick={() => handleManualBankPaid(bid)}
                     disabled={mpLoading === bid}
-                    className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60"
+                    className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60 max-lg:hidden"
                   >
                     {payWith(pick(language, "transferencia", "bank transfer", "virement", "bonifico", "transferência"), formatCurrencyAmount(amountBank, bank.currency))}
                   </button>
@@ -3873,7 +3873,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                   type="button"
                   onClick={handleBrebPaid}
                   disabled={mpLoading === "bre_b_co"}
-                  className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60"
+                  className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60 max-lg:hidden"
                 >
                   {payWith("Bre-B")}
                 </button>
@@ -3954,7 +3954,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                   type="button"
                   onClick={handleAchPaid}
                   disabled={mpLoading === "ach_us"}
-                  className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60"
+                  className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg disabled:opacity-60 max-lg:hidden"
                 >
                   {payWith(pick(language, "transferencia ACH", "ACH transfer", "virement ACH", "bonifico ACH", "transferência ACH"))}
                 </button>
@@ -4032,7 +4032,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                 <button data-pay-action
                   type="button"
                   onClick={handleClabePaid}
-                  className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg"
+                  className="w-full bg-[#0A2540] hover:bg-[#081e33] text-white font-bold py-4 rounded-xl transition-colors shadow-lg max-lg:hidden"
                 >
                   {payWith("SPEI")}
                 </button>
@@ -4077,7 +4077,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
             void captureAbandonedCheckout("card", true);
             void payWithHostedFallback();
           }}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-emerald-600 text-base font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-emerald-600 text-base font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 max-lg:hidden"
         >
           {hostedLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
           {payWith(methodShortName("card", language))}
@@ -4098,7 +4098,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
           onClick={handleBuyNow}
           disabled={mpLoading !== null}
           className={cn(
-            "w-full mt-4 py-4 rounded-xl font-bold text-white text-base transition-colors",
+            "max-lg:hidden w-full mt-4 py-4 rounded-xl font-bold text-white text-base transition-colors",
             "bg-[hsl(142,72%,42%)] hover:bg-[hsl(142,72%,36%)]",
             "flex items-center justify-center gap-2",
             !valid && "cursor-pointer",

@@ -19,8 +19,11 @@ const cors = internalCors;
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
-/** Días del recordatorio, en orden. */
-const STEP_DAYS = [1, 3] as const;
+/**
+ * Días del recordatorio. UN SOLO correo de «pago pendiente» (a pedido de la dueña: mucho spam): al día siguiente. Los pagos manuales
+ * (Yape, SPEI, ACH, Bre-B, Wise) ya reciben su correo de «pendiente» al pulsar pagar, así que no se inscriben aquí.
+ */
+const STEP_DAYS = [1] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** El cupón de dLocal vence en 3 días; no inscribimos pedidos viejos. */
 const ENROLL_WINDOW_MS = 4 * DAY_MS;
@@ -63,31 +66,10 @@ async function enroll(supabase: ReturnType<typeof admin>) {
   const since = new Date(Date.now() - ENROLL_WINDOW_MS).toISOString();
   const candidates = new Map<string, Omit<Reminder, "id" | "step">>();
 
-  // 1) Pedidos manuales de la tienda (Yape/Plin, Binance, SPEI, transferencia).
-  const { data: manual } = await supabase
-    .from("manual_payments")
-    .select("order_number, buyer_email, buyer_name, method, amount_usd, amount_local, currency_local, items, status, created_at")
-    .eq("status", "pending")
-    .gte("created_at", since)
-    .limit(500);
+  // 1) Pagos manuales (Yape/Plin, Binance, SPEI, ACH, Bre-B, Wise): NO se inscriben. Ya recibieron su correo de «pendiente»
+  //    (customer-manual-pending) al pulsar pagar: un solo correo, sin recordatorios.
 
-  for (const m of (manual ?? []) as Array<Record<string, any>>) {
-    if (!m.buyer_email) continue;
-    const items = Array.isArray(m.items) ? m.items : [];
-    candidates.set(String(m.order_number), {
-      order_number: String(m.order_number),
-      customer_email: String(m.buyer_email).toLowerCase(),
-      customer_name: m.buyer_name ?? null,
-      provider: "manual",
-      method: m.method ?? null,
-      amount: m.amount_local ?? m.amount_usd ?? null,
-      currency: m.currency_local || "USD",
-      product_name: items.map((i: any) => i?.name).filter(Boolean).join(" + ") || null,
-      order_created_at: m.created_at,
-    });
-  }
-
-  // 2) Pedidos de pasarela (dLocal, Mercado Pago) que quedaron pendientes.
+  // 2) Pedidos de pasarela (dLocal, Mercado Pago, OXXO por Stripe) que quedaron pendientes.
   const { data: rows } = await supabase
     .from("order_events")
     .select("order_number, event, method, customer_email, amount, currency, provider, metadata, created_at")
@@ -251,7 +233,7 @@ Deno.serve(async (req) => {
       }
 
       const day = STEP_DAYS[stepIndex];
-      const isLast = !isOxxo && stepIndex === STEP_DAYS.length - 1;
+      const isLast = false; // es el ÚNICO correo, no «el último recordatorio»
 
       // Guarda anti-duplicados 1: nunca dos correos del mismo pedido en <20 h,
       // aunque el cron se solape o el pedido llegue con días vencidos.
@@ -312,17 +294,6 @@ Deno.serve(async (req) => {
           reference: typeof md.reference === "string" ? md.reference : undefined,
           expiresAt: typeof md.expires_at === "string" ? md.expires_at : undefined,
         };
-      }
-
-      // OXXO por la página de Stripe: no hay enlace de ficha propio, así que no se manda recordatorio (no es «recuperar carrito»;
-      // el pendiente solo sirve para verlo en el admin y para no mandarle el correo de carrito abandonado).
-      if (isOxxo && !oxxoData.voucherUrl) {
-        await supabase
-          .from("pending_payment_reminders")
-          .update({ resolved: true, resolved_reason: "sin_enlace", resolved_at: new Date().toISOString() })
-          .eq("id", r.id);
-        result.resolved++;
-        continue;
       }
 
       const { error } = await sendInternalEmail({

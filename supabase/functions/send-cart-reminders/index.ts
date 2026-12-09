@@ -286,13 +286,23 @@ Deno.serve(async (req) => {
           const since = new Date(Date.now() - 14 * 86400000).toISOString();
           const { data: mp } = await admin
             .from("manual_payments")
-            .select("status")
+            .select("status, created_at")
             .ilike("buyer_email", email)
             .gte("created_at", since)
             .limit(10);
-          const statuses = (mp ?? []).map((r: any) => String(r?.status || "").toLowerCase());
-          if (statuses.some((st) => !["rejected", "cancelled", "canceled", "spei_sin_confirmar"].includes(st))) {
+          const rowsMp = (mp ?? []) as Array<{ status?: string; created_at?: string }>;
+          const statuses = rowsMp.map((r) => String(r?.status || "").toLowerCase());
+          const DEAD = ["rejected", "cancelled", "canceled", "spei_sin_confirmar"];
+          // Pago manual YA APROBADO/verificado → compró: convertido para siempre.
+          if (statuses.some((st) => !DEAD.includes(st) && st !== "pending")) {
             await admin.from("persistent_carts").update({ converted: true }).eq("email", email);
+            stat.skipped++;
+            continue;
+          }
+          // Pago manual PENDIENTE (Yape, SPEI, ACH, Bre-B, Wise): no es abandono durante 4 días; ya recibió su correo de «pendiente».
+          // Pasado ese tiempo sin pagar, vuelve a considerarse abandono normal (y puede recibir los correos de carrito, máx. 2 por semana).
+          const pendingWindowMs = 4 * 24 * 60 * 60 * 1000;
+          if (rowsMp.some((r) => String(r?.status || "").toLowerCase() === "pending" && r.created_at && Date.now() - new Date(r.created_at).getTime() < pendingWindowMs)) {
             stat.skipped++;
             continue;
           }
@@ -303,7 +313,7 @@ Deno.serve(async (req) => {
         // No enviar "carrito abandonado" si el cliente tiene un pago de dLocal
         // pendiente de confirmación (transferencia/efectivo ya iniciado, solo
         // falta que se confirme) — evita el correo confuso de "olvidaste tu
-        // carrito" a alguien que ya está pagando. Ventana de 72h: si nunca se
+        // carrito" a alguien que ya está pagando. Ventana de 4 días: si nunca se
         // confirma después de eso, vuelve a considerarse abandono normal.
         const { data: pendingDlocal } = await admin
           .from("funnel_events")
@@ -311,7 +321,7 @@ Deno.serve(async (req) => {
           .eq("email", email)
           .eq("provider", "dlocalgo")
           .like("event_name", "dlocal_%")
-          .gte("created_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
+          .gte("created_at", new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString())
           .limit(1)
           .maybeSingle();
         if (pendingDlocal) {
@@ -320,14 +330,14 @@ Deno.serve(async (req) => {
         }
 
         // OXXO (Stripe, México): quien ya generó su código está pagando (solo falta ir a la tienda), no abandonó el carrito.
-        // Ventana de 72 h = lo que dura la ficha; si no paga, vuelve a considerarse abandono normal.
+        // Ventana de 4 días (la ficha vale 3): si no paga, vuelve a considerarse abandono normal.
         const { data: pendingOxxo } = await admin
           .from("order_events")
           .select("id")
           .ilike("customer_email", email)
           .eq("event", "payment_pending")
           .eq("method", "oxxo")
-          .gte("created_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
+          .gte("created_at", new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString())
           .limit(1)
           .maybeSingle();
         if (pendingOxxo) {

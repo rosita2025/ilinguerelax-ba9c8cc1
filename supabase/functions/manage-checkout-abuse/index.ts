@@ -547,11 +547,11 @@ Deno.serve(async (req) => {
       // PAGO PENDIENTE (no es abandono): quien ya pulsó pagar con un método que se paga fuera de la página y quedó esperando —
       // OXXO con su código generado, transferencia/efectivo/billetera de dLocal Go o Mercado Pago, y pagos manuales (Yape, SPEI, ACH,
       // Bre-B, transferencias Wise) ya enviados— sale «Pendiente» y no «Abandonó el carrito». La tarjeta NO: si pulsó tarjeta y no pagó,
-      // sigue siendo abandono. OXXO sin código generado tampoco tiene pendiente, así que sigue siendo abandono. Ventana de 72 h.
+      // sigue siendo abandono. OXXO sin código generado tampoco tiene pendiente, así que sigue siendo abandono. Ventana de 4 días.
       try {
         const cand = [...new Set(top.filter((r) => r.email && (r.status === "abandoned" || r.status === "browsing")).map((r) => String(r.email).trim().toLowerCase()))];
         const pendingBy = new Map<string, string>(); // correo → clave del método pendiente
-        const sincePending = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+        const sincePending = new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString();
         for (let i = 0; i < cand.length; i += 50) {
           const chunk = cand.slice(i, i + 50);
           const orFilter = chunk.map((e) => `customer_email.ilike.${e.replace(/[%_]/g, (c) => `\\${c}`)}`).join(",");

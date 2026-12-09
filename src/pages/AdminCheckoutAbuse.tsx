@@ -44,7 +44,7 @@ interface StatRow {
   country?: string | null;
   city?: string | null;
   email?: string | null;
-  status?: "purchased" | "abandoned" | "browsing" | "anonymous";
+  status?: "purchased" | "pending" | "abandoned" | "browsing" | "anonymous";
   client_purchase_event?: boolean;
   reminders?: number;
 }
@@ -85,6 +85,7 @@ function CountryBadge({ code }: { code?: string | null }) {
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
   purchased: { label: "✅ Compró", className: "bg-green-500/10 text-green-600 border-green-500/30" },
+  pending: { label: "⏳ Pago pendiente · OXXO", className: "bg-sky-500/10 text-sky-700 border-sky-500/30" },
   abandoned: { label: "🛒 Abandonó el carrito", className: "bg-orange-500/10 text-orange-600 border-orange-500/30" },
   browsing: { label: "✍️ Dejó su correo, sin comprar", className: "bg-amber-500/10 text-amber-700 border-amber-500/30" },
   anonymous: { label: "👤 Sin correo (solo visita)", className: "bg-muted text-muted-foreground border-border" },
@@ -183,6 +184,7 @@ function WhatsAppFollowUp({ url }: { url: string | null }) {
 /** Qué hizo en el checkout, en una frase. */
 function activityLabel(r: { status?: string; email?: string | null; cart?: CartInfo | null }) {
   if (r.status === "purchased") return "Completó la compra";
+  if (r.status === "pending") return "Generó su código de OXXO: falta que pague en la tienda (la ficha vale 3 días)";
   if (r.status === "abandoned") return "Llenó sus datos y dejó el carrito abierto";
   if (r.email) return "Dejó su correo pero no llegó a pagar";
   return "Solo vio el checkout: no llenó el formulario ni el carrito";
@@ -339,7 +341,7 @@ function ActionTags({ r }: { r: { email?: string | null; actions?: Record<string
   );
 }
 
-const STATUS_RANK: Record<string, number> = { purchased: 3, abandoned: 2, browsing: 1, anonymous: 0 };
+const STATUS_RANK: Record<string, number> = { purchased: 3, pending: 2.5, abandoned: 2, browsing: 1, anonymous: 0 };
 const GENERIC_DEVICE = /^(iPhone|iPad|Mac|PC Windows|Linux|Chromebook|Otro dispositivo|Desconocido)/;
 
 /**

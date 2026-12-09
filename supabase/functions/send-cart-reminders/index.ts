@@ -319,6 +319,22 @@ Deno.serve(async (req) => {
           continue;
         }
 
+        // OXXO (Stripe, México): quien ya generó su código está pagando (solo falta ir a la tienda), no abandonó el carrito.
+        // Ventana de 72 h = lo que dura la ficha; si no paga, vuelve a considerarse abandono normal.
+        const { data: pendingOxxo } = await admin
+          .from("order_events")
+          .select("id")
+          .ilike("customer_email", email)
+          .eq("event", "payment_pending")
+          .eq("method", "oxxo")
+          .gte("created_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
+          .limit(1)
+          .maybeSingle();
+        if (pendingOxxo) {
+          stat.skipped++;
+          continue;
+        }
+
 
         // Filter out SKUs the buyer already purchased (manual/hotmart/digital sends).
         // This is the fix for "cliente compró 1,000 palabras y aun así recibió

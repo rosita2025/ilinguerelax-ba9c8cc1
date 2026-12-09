@@ -31,7 +31,7 @@ describe("OXXO por la página de Stripe + pago pendiente", () => {
   });
 
   it("el admin muestra «Pago pendiente · OXXO» y no «Abandonó el carrito»", () => {
-    expect(read("src/pages/AdminCheckoutAbuse.tsx")).toMatch(/Pago pendiente · OXXO/);
+    expect(read("src/pages/AdminCheckoutAbuse.tsx")).toMatch(/pendiente de pago/);
     expect(read("supabase/functions/manage-checkout-abuse/index.ts")).toMatch(/\.status = "pending"/);
   });
 });

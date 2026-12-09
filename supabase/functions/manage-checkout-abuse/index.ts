@@ -544,6 +544,32 @@ Deno.serve(async (req) => {
       } catch (e) {
         console.error("checkout-abuse: no se pudieron completar visitantes con correo", e);
       }
+      // OXXO pendiente (México, Stripe): quien ya generó su código y no pagó todavía NO es «abandonó el carrito».
+      try {
+        const cand = [...new Set(top.filter((r) => r.email && (r.status === "abandoned" || r.status === "browsing")).map((r) => String(r.email).trim().toLowerCase()))];
+        const pendingOxxo = new Set<string>();
+        const sincePending = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+        for (let i = 0; i < cand.length; i += 50) {
+          const chunk = cand.slice(i, i + 50);
+          const orFilter = chunk.map((e) => `customer_email.ilike.${e.replace(/[%_]/g, (c) => `\\${c}`)}`).join(",");
+          const { data: pend } = await admin
+            .from("order_events")
+            .select("customer_email")
+            .eq("event", "payment_pending")
+            .eq("method", "oxxo")
+            .gte("created_at", sincePending)
+            .or(orFilter)
+            .limit(500);
+          for (const p of (pend || []) as { customer_email: string | null }[]) pendingOxxo.add(String(p.customer_email ?? "").trim().toLowerCase());
+        }
+        for (const r of top) {
+          if (r.email && pendingOxxo.has(String(r.email).trim().toLowerCase()) && (r.status === "abandoned" || r.status === "browsing")) {
+            (r as { status: string }).status = "pending";
+          }
+        }
+      } catch (e) {
+        console.error("checkout-abuse: no se pudo marcar el OXXO pendiente", e);
+      }
       const sources = [...bySource.entries()]
         .map(([source, count]) => ({ source, count }))
         .sort((a, b) => b.count - a.count);
@@ -565,7 +591,7 @@ Deno.serve(async (req) => {
       // Un correo = una fila. Antes salía una fila por IP, así que la misma
       // persona aparecía varias veces. Se queda la visita más reciente y el
       // estado más fuerte (compró > abandonó > navegó).
-      const rank: Record<string, number> = { purchased: 3, abandoned: 2, browsing: 1, anonymous: 0 };
+      const rank: Record<string, number> = { purchased: 3, pending: 2.5, abandoned: 2, browsing: 1, anonymous: 0 };
       // deno-lint-ignore no-explicit-any
       const leadMap = new Map<string, any>();
       for (const r of top) {

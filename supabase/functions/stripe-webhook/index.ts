@@ -350,8 +350,45 @@ function extractStripeCoupon(source: any, currency: string): { couponCode?: stri
   return { couponCode, couponPercent, couponAmount };
 }
 
+/**
+ * OXXO (México) por la página de Stripe: cuando el comprador genera su código, Stripe manda `checkout.session.completed` con
+ * `payment_status: "unpaid"`. Se registra como PAGO PENDIENTE (no como carrito abandonado): `send-cart-reminders` deja de mandarle
+ * «recupera tu carrito» y el admin lo ve como «Pago pendiente · OXXO». Mismo número de pedido que usa el cobro (`ILR-ST-` + últimos 8
+ * de la PaymentIntent), así se resuelve solo cuando paga. Un fallo aquí nunca frena el webhook.
+ */
+async function recordOxxoPending(session: any) {
+  try {
+    const md = session.metadata || {};
+    const isOxxo = md.pay_method === "oxxo" || (Array.isArray(session.payment_method_types) && session.payment_method_types.includes("oxxo"));
+    if (!isOxxo || session.payment_status === "paid") return;
+    const email = String(session.customer_email || session.customer_details?.email || md.customer_email || "").trim().toLowerCase();
+    if (!email) return;
+    const pi = getPaymentIntentId(session) || session.id;
+    const orderNumber = `ILR-ST-${String(pi).slice(-8).toUpperCase()}`;
+    const admin = getAdminClient();
+    const { data: exists } = await admin.from("order_events").select("id").eq("order_number", orderNumber).eq("event", "payment_pending").limit(1);
+    if (exists && exists.length) return;
+    const currency = String(session.currency || "mxn").toUpperCase();
+    await admin.from("order_events").insert({
+      order_number: orderNumber,
+      customer_email: email,
+      provider: "stripe",
+      event: "payment_pending",
+      status: "pending",
+      method: "oxxo",
+      reference: String(pi),
+      amount: Number(fromStripeAmount(Number(session.amount_total || 0), session.currency || "mxn").toFixed(2)),
+      currency,
+      metadata: { productName: String(md.items_summary || ""), skus: String(md.skus || ""), source: "stripe-hosted-oxxo", checkout_session: session.id },
+    });
+  } catch (e) {
+    console.warn("[stripe-webhook] no se pudo registrar el OXXO pendiente:", (e as Error)?.message);
+  }
+}
+
 async function handlePaidCheckoutSession(session: any, eventType: string) {
   if (session.payment_status !== "paid") {
+    if (eventType === "checkout.session.completed") await recordOxxoPending(session);
     console.log("[stripe-webhook] checkout session not paid yet; waiting for async success", {
       sessionId: session.id,
       paymentStatus: session.payment_status,

@@ -314,6 +314,17 @@ Deno.serve(async (req) => {
         };
       }
 
+      // OXXO por la página de Stripe: no hay enlace de ficha propio, así que no se manda recordatorio (no es «recuperar carrito»;
+      // el pendiente solo sirve para verlo en el admin y para no mandarle el correo de carrito abandonado).
+      if (isOxxo && !oxxoData.voucherUrl) {
+        await supabase
+          .from("pending_payment_reminders")
+          .update({ resolved: true, resolved_reason: "sin_enlace", resolved_at: new Date().toISOString() })
+          .eq("id", r.id);
+        result.resolved++;
+        continue;
+      }
+
       const { error } = await sendInternalEmail({
         ...{
           templateName: "customer-pending-reminder",

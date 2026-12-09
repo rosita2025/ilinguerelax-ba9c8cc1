@@ -26,8 +26,9 @@ describe("OXXO por la página de Stripe + pago pendiente", () => {
     expect(s).toMatch(/\.eq\("event", "payment_pending"\)\s*\.eq\("method", "oxxo"\)/);
   });
 
-  it("sin enlace de ficha propio no se manda recordatorio de OXXO", () => {
-    expect(read("supabase/functions/process-pending-reminders/index.ts")).toMatch(/isOxxo && !oxxoData\.voucherUrl/);
+  it("OXXO sin enlace de ficha propio recibe UN correo de pendiente con mensaje propio", () => {
+    expect(read("supabase/functions/process-pending-reminders/index.ts")).not.toMatch(/sin_enlace/);
+    expect(read("supabase/functions/_shared/transactional-email-templates/customer-pending-reminder.tsx")).toMatch(/OXXO_NO_LINK_MESSAGE/);
   });
 
   it("el admin muestra «Pago pendiente · OXXO» y no «Abandonó el carrito»", () => {

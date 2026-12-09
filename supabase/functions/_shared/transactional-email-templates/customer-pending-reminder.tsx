@@ -55,6 +55,9 @@ const fmtMoney = (amount?: number, currency?: string) => {
   }
 }
 
+const OXXO_NO_LINK_MESSAGE =
+  'Generaste tu código de pago en OXXO y todavía no vemos el pago. Tu código vale 3 días: págalo en cualquier OXXO con el código que te mostró la página segura de Stripe. Si lo perdiste o prefieres pagar de otra forma (SPEI o tarjeta), escríbenos por WhatsApp y te ayudamos ahora mismo.'
+
 const dayMessage = (day?: number, isLast?: boolean) => {
   if (isLast) {
     return 'Este es nuestro último recordatorio. Si ya realizaste el pago, envíanos tu comprobante y lo activamos de inmediato; si prefieres cancelar, no tienes que hacer nada.'
@@ -100,7 +103,7 @@ const Email = ({
 
         <Section style={cardHi}>
           <Text style={hiTitle}>¡Hola {customerName || ''}! 👋</Text>
-          <Text style={hiLine}>{dayMessage(day, isLast)}</Text>
+          <Text style={hiLine}>{/oxxo/i.test(method || '') && !voucherUrl ? OXXO_NO_LINK_MESSAGE : dayMessage(day, isLast)}</Text>
           <Text style={hiLine}>
             Si ya pagaste, envía el voucher por WhatsApp al <strong>+1 251 272 4704</strong> e indica:
             nombre, pedido <strong>#{orderNumber || '—'}</strong>, producto y método de pago. También puedes escribir a <strong>hola@ilinguerelax.com</strong>.
@@ -134,7 +137,7 @@ const Email = ({
           </Row>
           <Row>
             <Column><Text style={label}>Método</Text></Column>
-            <Column align="right"><Text style={value}>{method || 'Transferencia / efectivo / billetera digital'}</Text></Column>
+            <Column align="right"><Text style={value}>{/oxxo/i.test(method || '') ? 'OXXO (efectivo)' : (method || 'Transferencia / efectivo / billetera digital')}</Text></Column>
           </Row>
         </Section>
 

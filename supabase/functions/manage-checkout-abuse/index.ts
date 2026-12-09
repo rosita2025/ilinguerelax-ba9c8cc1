@@ -8,6 +8,7 @@
 import { assertAdminCsrf } from "../_shared/adminCsrf.ts";
 import { registerTeamIp, loadExcludedIps } from "../_shared/teamIps.ts";
 import { getPurchasedEmails, getClientSidePurchaseEmails, markCartsConverted } from "../_shared/purchasedEmails.ts";
+import { listOxxoPending, recordOxxoPendingEvents } from "../_shared/oxxoPending.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -551,6 +552,14 @@ Deno.serve(async (req) => {
       try {
         const cand = [...new Set(top.filter((r) => r.email && (r.status === "abandoned" || r.status === "browsing")).map((r) => String(r.email).trim().toLowerCase()))];
         const pendingBy = new Map<string, string>(); // correo → clave del método pendiente
+        // OXXO: se le pregunta a STRIPE (no solo a lo guardado) quién tiene un código generado esperando pago. Así también salen
+        // como pendientes los códigos anteriores al webhook y se deja el `payment_pending` en la base.
+        let stripeOxxo = new Map<string, { email: string }>();
+        if (top.some((r) => r.email && (r.status === "abandoned" || r.status === "browsing") && /oxxo/.test(String((r as { payment_method?: string | null }).payment_method ?? "").toLowerCase()))) {
+          const found = await listOxxoPending(5);
+          stripeOxxo = found;
+          if (found.size) await recordOxxoPendingEvents(admin, found);
+        }
         const sincePending = new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString();
         for (let i = 0; i < cand.length; i += 50) {
           const chunk = cand.slice(i, i + 50);
@@ -581,9 +590,9 @@ Deno.serve(async (req) => {
         }
         for (const r of top) {
           const em = r.email ? String(r.email).trim().toLowerCase() : "";
-          if (em && pendingBy.has(em) && (r.status === "abandoned" || r.status === "browsing")) {
+          if (em && (pendingBy.has(em) || stripeOxxo.has(em)) && (r.status === "abandoned" || r.status === "browsing")) {
             (r as { status: string }).status = "pending";
-            (r as { pending_method?: string }).pending_method = pendingBy.get(em);
+            (r as { pending_method?: string }).pending_method = pendingBy.get(em) ?? "oxxo";
           }
         }
       } catch (e) {

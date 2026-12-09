@@ -35,4 +35,12 @@ describe("OXXO por la página de Stripe + pago pendiente", () => {
     expect(read("src/pages/AdminCheckoutAbuse.tsx")).toMatch(/pendiente de pago/);
     expect(read("supabase/functions/manage-checkout-abuse/index.ts")).toMatch(/\.status = "pending"/);
   });
+
+  it("el OXXO pendiente también se lee de Stripe (no solo del webhook) en el admin y en los recordatorios", () => {
+    const h = read("supabase/functions/_shared/oxxoPending.ts");
+    expect(h).toMatch(/pi\.status !== "requires_action"/);
+    expect(h).toMatch(/includes\("oxxo"\)/);
+    expect(read("supabase/functions/manage-checkout-abuse/index.ts")).toMatch(/listOxxoPending\(5\)/);
+    expect(read("supabase/functions/send-cart-reminders/index.ts")).toMatch(/stripeOxxoPending\.has\(email\)/);
+  });
 });

@@ -269,8 +269,8 @@ function PaymentMethodTag({ r }: { r: { email?: string | null; payment_method?: 
   // OXXO sin código: pulsó OXXO pero no llegó a generarlo en la página de Stripe → no hay pendiente, sigue siendo abandono.
   if (/oxxo/.test(String(r.payment_method ?? "").toLowerCase())) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border font-medium bg-slate-500/10 text-slate-700 border-slate-500/30" title="Pulsó OXXO pero no llegó a generar su código en la página de Stripe: no hay pago pendiente">
-        👆 Pulsó: OXXO · sin código generado (no pendiente)
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border font-medium bg-slate-500/10 text-slate-700 border-slate-500/30" title="Pulsó OXXO pero Stripe no muestra ningún código esperando pago para este correo: no hay pago pendiente">
+        👆 Pulsó: OXXO · sin código en Stripe (no pendiente)
       </span>
     );
   }

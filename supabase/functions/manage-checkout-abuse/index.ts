@@ -544,31 +544,50 @@ Deno.serve(async (req) => {
       } catch (e) {
         console.error("checkout-abuse: no se pudieron completar visitantes con correo", e);
       }
-      // OXXO pendiente (México, Stripe): quien ya generó su código y no pagó todavía NO es «abandonó el carrito».
+      // PAGO PENDIENTE (no es abandono): quien ya pulsó pagar con un método que se paga fuera de la página y quedó esperando —
+      // OXXO con su código generado, transferencia/efectivo/billetera de dLocal Go o Mercado Pago, y pagos manuales (Yape, SPEI, ACH,
+      // Bre-B, transferencias Wise) ya enviados— sale «Pendiente» y no «Abandonó el carrito». La tarjeta NO: si pulsó tarjeta y no pagó,
+      // sigue siendo abandono. OXXO sin código generado tampoco tiene pendiente, así que sigue siendo abandono. Ventana de 72 h.
       try {
         const cand = [...new Set(top.filter((r) => r.email && (r.status === "abandoned" || r.status === "browsing")).map((r) => String(r.email).trim().toLowerCase()))];
-        const pendingOxxo = new Set<string>();
+        const pendingBy = new Map<string, string>(); // correo → clave del método pendiente
         const sincePending = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
         for (let i = 0; i < cand.length; i += 50) {
           const chunk = cand.slice(i, i + 50);
           const orFilter = chunk.map((e) => `customer_email.ilike.${e.replace(/[%_]/g, (c) => `\\${c}`)}`).join(",");
           const { data: pend } = await admin
             .from("order_events")
-            .select("customer_email")
+            .select("customer_email, method, provider")
             .eq("event", "payment_pending")
-            .eq("method", "oxxo")
             .gte("created_at", sincePending)
             .or(orFilter)
-            .limit(500);
-          for (const p of (pend || []) as { customer_email: string | null }[]) pendingOxxo.add(String(p.customer_email ?? "").trim().toLowerCase());
+            .limit(1000);
+          for (const p of (pend || []) as { customer_email: string | null; method: string | null; provider: string | null }[]) {
+            const em = String(p.customer_email ?? "").trim().toLowerCase();
+            if (em && !pendingBy.has(em)) pendingBy.set(em, String(p.method || p.provider || "").toLowerCase());
+          }
+          const orManual = chunk.map((e) => `buyer_email.ilike.${e.replace(/[%_]/g, (c) => `\\${c}`)}`).join(",");
+          const { data: man } = await admin
+            .from("manual_payments")
+            .select("buyer_email, method, status")
+            .eq("status", "pending")
+            .gte("created_at", sincePending)
+            .or(orManual)
+            .limit(1000);
+          for (const m of (man || []) as { buyer_email: string | null; method: string | null }[]) {
+            const em = String(m.buyer_email ?? "").trim().toLowerCase();
+            if (em && !pendingBy.has(em)) pendingBy.set(em, String(m.method || "manual").toLowerCase());
+          }
         }
         for (const r of top) {
-          if (r.email && pendingOxxo.has(String(r.email).trim().toLowerCase()) && (r.status === "abandoned" || r.status === "browsing")) {
+          const em = r.email ? String(r.email).trim().toLowerCase() : "";
+          if (em && pendingBy.has(em) && (r.status === "abandoned" || r.status === "browsing")) {
             (r as { status: string }).status = "pending";
+            (r as { pending_method?: string }).pending_method = pendingBy.get(em);
           }
         }
       } catch (e) {
-        console.error("checkout-abuse: no se pudo marcar el OXXO pendiente", e);
+        console.error("checkout-abuse: no se pudo marcar el pago pendiente", e);
       }
       const sources = [...bySource.entries()]
         .map(([source, count]) => ({ source, count }))
@@ -597,7 +616,7 @@ Deno.serve(async (req) => {
       for (const r of top) {
         if (!r.email) continue;
         const k = r.email.trim().toLowerCase();
-        const row = { email: r.email, country: r.country, city: r.city, status: r.status, first: r.first, last: r.last, duration_sec: r.duration_sec, cart: r.cart, slugs: r.slugs, reminders: r.reminders, client_purchase_event: r.client_purchase_event };
+        const row = { email: r.email, country: r.country, city: r.city, status: r.status, pending_method: (r as { pending_method?: string }).pending_method, first: r.first, last: r.last, duration_sec: r.duration_sec, cart: r.cart, slugs: r.slugs, reminders: r.reminders, client_purchase_event: r.client_purchase_event };
         const prev = leadMap.get(k);
         if (!prev) { leadMap.set(k, row); continue; }
         const best = (rank[row.status] ?? 0) > (rank[prev.status] ?? 0) ? row.status : prev.status;

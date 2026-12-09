@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { adminInvoke } from "@/lib/adminInvoke";
 import { useToast } from "@/hooks/use-toast";
 import AdminNav from "@/components/admin/AdminNav";
+import { methodTagFor, paidLabel } from "@/lib/adminMethodTags";
 
 interface Ban {
   ip: string;
@@ -26,6 +27,7 @@ interface StatRow {
   ip: string;
   count: number;
   payment_method?: string | null;
+  pending_method?: string | null;
   raw_count?: number;
   merged_ips?: string[];
   providers?: string[];
@@ -85,7 +87,7 @@ function CountryBadge({ code }: { code?: string | null }) {
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
   purchased: { label: "✅ Compró", className: "bg-green-500/10 text-green-600 border-green-500/30" },
-  pending: { label: "⏳ Pago pendiente · OXXO", className: "bg-sky-500/10 text-sky-700 border-sky-500/30" },
+  pending: { label: "⏳ Pago pendiente", className: "bg-sky-500/10 text-sky-700 border-sky-500/30" },
   abandoned: { label: "🛒 Abandonó el carrito", className: "bg-orange-500/10 text-orange-600 border-orange-500/30" },
   browsing: { label: "✍️ Dejó su correo, sin comprar", className: "bg-amber-500/10 text-amber-700 border-amber-500/30" },
   anonymous: { label: "👤 Sin correo (solo visita)", className: "bg-muted text-muted-foreground border-border" },
@@ -184,7 +186,7 @@ function WhatsAppFollowUp({ url }: { url: string | null }) {
 /** Qué hizo en el checkout, en una frase. */
 function activityLabel(r: { status?: string; email?: string | null; cart?: CartInfo | null }) {
   if (r.status === "purchased") return "Completó la compra";
-  if (r.status === "pending") return "Generó su código de OXXO: falta que pague en la tienda (la ficha vale 3 días)";
+  if (r.status === "pending") return "Ya pulsó pagar y quedó esperando el pago (OXXO con código, transferencia, efectivo o pago manual): no es abandono";
   if (r.status === "abandoned") return "Llenó sus datos y dejó el carrito abierto";
   if (r.email) return "Dejó su correo pero no llegó a pagar";
   return "Solo vio el checkout: no llenó el formulario ni el carrito";
@@ -233,47 +235,8 @@ function parseDevice(ua?: string | null): { device: string; browser: string } {
   return { device: "Otro dispositivo", browser };
 }
 
-type MethodTag = { label: string; className: string };
-const METHOD_TAGS: Array<[RegExp, MethodTag]> = [
-  [/hotmart/, { label: "Hotmart", className: "bg-orange-500/10 text-orange-700 border-orange-500/30" }],
-  [/binance/, { label: "Binance", className: "bg-yellow-500/10 text-yellow-700 border-yellow-500/30" }],
-  [/yape|plin/, { label: "Yape / Plin", className: "bg-purple-500/10 text-purple-700 border-purple-500/30" }],
-  [/paypal/, { label: "PayPal", className: "bg-sky-500/10 text-sky-700 border-sky-500/30" }],
-  [/dlocal/, { label: "dLocal Go", className: "bg-teal-500/10 text-teal-700 border-teal-500/30" }],
-  [/mercadopago|^cash$|^transfer$/, { label: "Mercado Pago", className: "bg-blue-500/10 text-blue-700 border-blue-500/30" }],
-  [/clabe|spei/, { label: "SPEI", className: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30" }],
-  [/ach_us|ach.*wire/, { label: "ACH / Wire", className: "bg-blue-500/10 text-blue-700 border-blue-500/30" }],
-  [/bre[-_]?b/, { label: "Bre-B", className: "bg-blue-500/10 text-blue-700 border-blue-500/30" }],
-  [/sepa_eu/, { label: "SEPA", className: "bg-blue-500/10 text-blue-700 border-blue-500/30" }],
-  [/gbp_uk/, { label: "Transf. UK", className: "bg-blue-500/10 text-blue-700 border-blue-500/30" }],
-  [/cad_ca/, { label: "Transf. Canadá", className: "bg-blue-500/10 text-blue-700 border-blue-500/30" }],
-  [/cny_cn/, { label: "SWIFT China", className: "bg-blue-500/10 text-blue-700 border-blue-500/30" }],
-  [/stripe|card|link|apple|google|klarna|ach|cashapp|bizum|ideal|satispay|mbway|crypto/, { label: "Stripe", className: "bg-indigo-500/10 text-indigo-700 border-indigo-500/30" }],
-];
-const methodTagFor = (m?: string | null): MethodTag | null => {
-  const k = (m || "").toLowerCase();
-  if (!k || k === "not_selected") return null;
-  const hit = METHOD_TAGS.find(([re]) => re.test(k));
-  return hit ? hit[1] : { label: k, className: "bg-muted text-foreground border-border" };
-};
-
-/** Nombre de la pasarela con la que se pagó (viene de los pagos confirmados). */
-const paidLabel = (p?: { provider: string; method: string } | null): MethodTag | null => {
-  if (!p) return null;
-  const text = `${p.provider} ${p.method}`;
-  if (/yape|plin/.test(text)) return methodTagFor("yape");
-  if (/binance/.test(text)) return methodTagFor("binance");
-  if (/spei|clabe/.test(text)) return methodTagFor("clabe");
-  if (/ach_us|ach.*wire/.test(text)) return methodTagFor("ach_us");
-  if (/bre[-_]?b/.test(text)) return methodTagFor("bre_b_co");
-  if (/sepa_eu|gbp_uk|cad_ca|cny_cn/.test(text)) return methodTagFor(text.match(/sepa_eu|gbp_uk|cad_ca|cny_cn/)![0]);
-  if (/shopify/.test(text)) return { label: "Shopify", className: "bg-lime-500/10 text-lime-700 border-lime-500/30" };
-  if (/manual|transfer/.test(text)) return { label: "Transferencia manual", className: "bg-slate-500/10 text-slate-700 border-slate-500/30" };
-  return methodTagFor(p.provider) ?? methodTagFor(p.method);
-};
-
 /** Qué método pulsó el cliente / con cuál pagó: etiqueta clara, o por qué no hay ninguno. */
-function PaymentMethodTag({ r }: { r: { email?: string | null; payment_method?: string | null; providers?: string[]; status?: string; paid_by?: { provider: string; method: string } | null } }) {
+function PaymentMethodTag({ r }: { r: { email?: string | null; payment_method?: string | null; pending_method?: string | null; providers?: string[]; status?: string; paid_by?: { provider: string; method: string } | null } }) {
   if (!r.email) {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border bg-muted text-muted-foreground border-border" title="No llenó nombre ni correo, así que ni siquiera llegó a elegir un método de pago">
@@ -294,12 +257,29 @@ function PaymentMethodTag({ r }: { r: { email?: string | null; payment_method?: 
       </span>
     );
   }
+  // Pendiente de pago (no es abandono): se dice con qué método quedó esperando.
+  if (r.status === "pending") {
+    const pm = methodTagFor(r.pending_method) ?? methodTagFor(r.payment_method);
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border font-semibold bg-sky-500/10 text-sky-700 border-sky-500/30" title="Ya pulsó pagar y quedó esperando: OXXO con su código generado, o una transferencia / pago manual enviado. Falta que pague.">
+        👆 Pulsó: {pm ? pm.label : "pago externo"} · ⏳ pendiente de pago
+      </span>
+    );
+  }
+  // OXXO sin código: pulsó OXXO pero no llegó a generarlo en la página de Stripe → no hay pendiente, sigue siendo abandono.
+  if (/oxxo/.test(String(r.payment_method ?? "").toLowerCase())) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border font-medium bg-slate-500/10 text-slate-700 border-slate-500/30" title="Pulsó OXXO pero no llegó a generar su código en la página de Stripe: no hay pago pendiente">
+        👆 Pulsó: OXXO · sin código generado (no pendiente)
+      </span>
+    );
+  }
   const tag = methodTagFor(r.payment_method) ?? methodTagFor((r.providers ?? [])[0]);
   if (!tag) {
     // Con datos y sin otro método pulsado: el formulario de tarjeta de Stripe es el que se muestra por defecto.
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border bg-indigo-500/10 text-indigo-700 border-indigo-500/30" title="Dejó sus datos y no pulsó otro método: vio el formulario de tarjeta (Stripe), que sale por defecto">
-        💳 Dejó datos · Stripe por defecto (no pulsó otro método)
+        💳 Dejó datos · Tarjeta por defecto (no pulsó otro método)
       </span>
     );
   }

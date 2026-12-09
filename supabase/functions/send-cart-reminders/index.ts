@@ -11,6 +11,7 @@ import { adminCorsHeaders, assertAdminCsrf } from "../_shared/adminCsrf.ts";
 import { sendEmail } from "../_shared/brevo.ts";
 import { getPurchasedSkus } from "../_shared/purchasedSkus.ts";
 import { getPurchasedEmails } from "../_shared/purchasedEmails.ts";
+import { listOxxoPending, recordOxxoPendingEvents } from "../_shared/oxxoPending.ts";
 import { SPEI_REMINDER_STEPS, SPEI_SUBJECTS, buildSpeiReminderHtml } from "../_shared/speiReminder.ts";
 
 const corsHeaders = adminCorsHeaders;
@@ -244,6 +245,10 @@ Deno.serve(async (req) => {
 
     const SITE = "https://ilinguerelax.com";
 
+    // OXXO pendiente leído de Stripe (una sola consulta por ejecución): quien generó su código está pagando, no abandonó el carrito.
+    const stripeOxxoPending = await listOxxoPending(5);
+    if (stripeOxxoPending.size) await recordOxxoPendingEvents(admin, stripeOxxoPending);
+
     for (const step of onlySteps) {
       const { from, to } = computeWindow(step);
       // Query persistent_carts (one row per email = ALL abandoned SKUs) instead
@@ -340,7 +345,7 @@ Deno.serve(async (req) => {
           .gte("created_at", new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString())
           .limit(1)
           .maybeSingle();
-        if (pendingOxxo) {
+        if (pendingOxxo || stripeOxxoPending.has(email)) {
           stat.skipped++;
           continue;
         }

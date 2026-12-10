@@ -18,6 +18,7 @@ import { AlertCircle, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/i18n/I18nContext";
 import { getCheckoutUI } from "@/i18n/checkoutUI";
 import { formatCurrencyAmount, formatAmountLocalized, exchangeRates } from "@/i18n";
@@ -87,6 +88,8 @@ interface HotmartConfig {
   fallbackUrl: string | null;
   urlsByCountry: Record<string, string>;
   pricesByCountry: Record<string, HotmartCountryPrice>;
+  /** Países donde el admin NO vende este producto por Hotmart (`hotmart_excluded_countries`). */
+  excluded: string[];
 }
 
 interface PaymentMethodRow {
@@ -667,18 +670,20 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
   const [copiedBreb, setCopiedBreb] = useState(false);
   const [copiedBank, setCopiedBank] = useState<string | null>(null);
   const [copiedAch, setCopiedAch] = useState<"routing" | "account" | null>(null);
-  const [hotmartCfg, setHotmartCfg] = useState<HotmartConfig>({ fallbackUrl: null, urlsByCountry: {}, pricesByCountry: {} });
+  const [hotmartCfg, setHotmartCfg] = useState<HotmartConfig>({ fallbackUrl: null, urlsByCountry: {}, pricesByCountry: {}, excluded: [] });
   const [methodError, setMethodError] = useState<{ method: Method; message: string } | null>(null);
+  // Aviso «el precio de Hotmart no incluye impuestos» (un solo botón OK) al tocar la fila de Hotmart.
+  const [hotmartNoticeOpen, setHotmartNoticeOpen] = useState(false);
   const [cfgReload, setCfgReload] = useState(0);
 
   useEffect(() => {
-    if (!parentSku) { setHotmartCfg({ fallbackUrl: null, urlsByCountry: {}, pricesByCountry: {} }); return; }
+    if (!parentSku) { setHotmartCfg({ fallbackUrl: null, urlsByCountry: {}, pricesByCountry: {}, excluded: [] }); return; }
     let cancelled = false;
     (async () => {
       try {
         const { data } = await supabase
           .from("digital_products")
-          .select("hotmart_url, hotmart_urls_by_country, hotmart_prices_by_country")
+          .select("hotmart_url, hotmart_urls_by_country, hotmart_prices_by_country, hotmart_excluded_countries")
           .eq("sku", parentSku)
           .maybeSingle();
         if (cancelled || !data) return;
@@ -686,11 +691,13 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
           hotmart_url: string | null;
           hotmart_urls_by_country: Record<string, string> | null;
           hotmart_prices_by_country: Record<string, HotmartCountryPrice> | null;
+          hotmart_excluded_countries: string[] | null;
         };
         setHotmartCfg({
           fallbackUrl: row.hotmart_url,
           urlsByCountry: row.hotmart_urls_by_country ?? {},
           pricesByCountry: row.hotmart_prices_by_country ?? {},
+          excluded: (row.hotmart_excluded_countries ?? []).map((c) => String(c).toUpperCase()),
         });
       } catch { /* noop */ }
     })();
@@ -1317,7 +1324,8 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     setSelected(m);
     setSelectedMethod(m);
     if (!["card", "stripe_ach", "stripe_cashapp", "stripe_klarna", "stripe_bizum", "stripe_satispay", "stripe_ideal", "stripe_mbway", "stripe_crypto"].includes(m)) setShowStripe(false);
-    // Hotmart: no redirige al seleccionar; espera al botón "Comprar ahora".
+    // Hotmart: al tocar la fila sale el aviso de impuestos; con «OK» se abre Hotmart (el botón de pagar también lo abre).
+    if (m === "hotmart") setHotmartNoticeOpen(true);
     // Al colapsar el iframe de Stripe la página se encoge y el scroll salta
     // hacia arriba. Reancla la vista sobre el método recién elegido (PayPal,
     // Binance, Yape…) para que el comprador siga viendo lo que tocó.
@@ -2317,6 +2325,9 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
 
   // Hotmart 1-clic: resuelve URL y precio local por país
   const hotmartResolvedUrl = hotmartCfg.urlsByCountry[country] || hotmartCfg.fallbackUrl || null;
+  // Hotmart se ofrece SOLO en Latinoamérica (no en España, EE. UU. ni el resto), con enlace cargado en el producto y sin que el admin
+  // haya excluido ese país (`hotmart_excluded_countries`). Sin interruptor de método: es una opción adicional.
+  const hotmartAvailable = LATAM_COUNTRIES.has(country) && !!hotmartResolvedUrl && !hotmartCfg.excluded.includes(country);
   const hotmartResolvedPrice = hotmartCfg.pricesByCountry[country] || null;
   // Si el precio configurado está en USD, conviértelo a la moneda local del país (igual que el resto del checkout).
   const hotmartUsdForLocal = hotmartResolvedPrice && hotmartResolvedPrice.currency === "USD"
@@ -2440,7 +2451,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     ],
   };
   const SEPA_COUNTRIES = ["ES", "FR", "DE", "IT", "NL", "BE", "AT", "IE", "FI", "GR", "LU", "SK", "SI", "EE", "LV", "LT", "CY", "MT"];
-  const hotmartBadges: MethodBadge[] = HOTMART_BADGES[country]
+  const hotmartBadgesBase: MethodBadge[] = HOTMART_BADGES[country]
     ?? (SEPA_COUNTRIES.includes(country)
       ? [
           { label: "SEPA", bg: "#003399", color: "#ffffff" },
@@ -2453,6 +2464,14 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
       { label: "Mastercard", bg: "#ffffff", color: "#1F2937" },
           { label: "PayPal", bg: "#003087", color: "#ffffff" },
         ]);
+  // PayPal propio está apagado (cuenta restringida): en Hotmart el comprador puede pagar con PayPal y con Mercado Pago, así que
+  // ambas etiquetas salen siempre en la fila de Hotmart (después de los rails locales del país).
+  const hotmartBadges: MethodBadge[] = (() => {
+    const out = [...hotmartBadgesBase];
+    if (!out.some((b) => b.label === "Mercado Pago")) out.unshift({ label: "Mercado Pago", bg: "#00A6E0", color: "#00263A" });
+    if (!out.some((b) => b.label === "PayPal")) out.push({ label: "PayPal", bg: "#003087", color: "#ffffff" });
+    return out;
+  })();
 
 
   // Nombre y descripción de Hotmart editables por región en /admin/checkout-methods.
@@ -2469,21 +2488,18 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     return entry[(language as "es" | "en" | "pt" | "fr")] ?? entry.es;
   })();
   // Hotmart cobra con tarjeta (y Mercado Pago donde existe). PayPal tiene su propia fila.
-  const hotmartHasMp = hotmartBadges.some((bd) => bd.label === "Mercado Pago");
-  const hotmartPayLabel = language === "en" ? (hotmartHasMp ? "Cards and Mercado Pago" : "Cards")
-    : language === "pt" ? (hotmartHasMp ? "Cartões e Mercado Pago" : "Cartões")
-    : language === "fr" ? (hotmartHasMp ? "Cartes et Mercado Pago" : "Cartes")
-    : language === "it" ? (hotmartHasMp ? "Carte e Mercado Pago" : "Carte")
-    : (hotmartHasMp ? "Tarjetas y Mercado Pago" : "Tarjetas");
+  const hotmartPayLabel = language === "en" ? "PayPal, Mercado Pago and cards"
+    : language === "pt" ? "PayPal, Mercado Pago e cartões"
+    : language === "fr" ? "PayPal, Mercado Pago et cartes"
+    : language === "it" ? "PayPal, Mercado Pago e carte"
+    : "PayPal, Mercado Pago y tarjetas";
   const hotmartTaxNote = language === "en"
-    ? "includes local taxes (10-20%)"
-    : language === "it" ? "include le imposte locali (10-20%)" : language === "pt"
-    ? "inclui impostos locais (10-20%)"
+    ? "+ taxes (not included)"
+    : language === "it" ? "+ imposte (non incluse)" : language === "pt"
+    ? "+ impostos (não incluídos)"
     : language === "fr"
-    ? "taxes locales incluses (10-20 %)"
-    : "incluye impuestos locales (10-20%)";
-
-
+    ? "+ taxes (non incluses)"
+    : "+ impuestos (no incluidos)";
 
   // Whop se usa SIEMPRE en Colombia, Chile y Argentina (sin interruptor del admin). Se asume listo hasta que el sondeo diga lo contrario;
   // si el servidor no lo tiene configurado, el checkout vuelve solo a dLocal Go (ver el efecto del sondeo).
@@ -2779,7 +2795,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
           : "Hotmart · PayPal y más (1 clic)"),
       sub: `${hotmartPayLabel} · ${hotmartPriceLabel} · ${hotmartTaxNote}`,
 
-      badge: isPeru ? hotmartPriceLabel : `USD $${totalUsd}`,
+      badge: hotmartPriceLabel,
       badges: hotmartBadges,
 
     },
@@ -2839,9 +2855,9 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
 
 
 
-        // Hotmart ya no se usa: la fila no se muestra. El código queda por si se vuelve a usar.
+        // Hotmart: opción adicional solo en Latinoamérica (ver `hotmartAvailable`).
         if (m.id === "whop_addi") return whopEnabled && !!WHOP_COUNTRIES[country]?.installments;
-        if (m.id === "hotmart") return false;
+        if (m.id === "hotmart" || m.id === "hotmart_separator") return hotmartAvailable;
 
 
         return true;
@@ -4111,6 +4127,64 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
           )}
         </button>
       )}
+
+      <Dialog open={hotmartNoticeOpen} onOpenChange={setHotmartNoticeOpen}>
+        <DialogContent className="max-w-sm sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {pick(language, "Importante: impuestos adicionales", "Important: taxes are extra", "Important : taxes en supplément", "Importante: imposte aggiuntive", "Importante: impostos adicionais")}
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-300">
+                <p>
+                  {pick(
+                    language,
+                    "El precio de Hotmart NO incluye impuestos. Hotmart suma el impuesto de tu país al momento de pagar, así que el total puede ser mayor.",
+                    "The Hotmart price does NOT include taxes. Hotmart adds your country's tax at checkout, so the total may be higher.",
+                    "Le prix Hotmart n'inclut PAS les taxes. Hotmart ajoute la taxe de ton pays au paiement, donc le total peut être plus élevé.",
+                    "Il prezzo di Hotmart NON include le imposte. Hotmart aggiunge l'imposta del tuo paese al pagamento, quindi il totale può essere più alto.",
+                    "O preço da Hotmart NÃO inclui impostos. A Hotmart soma o imposto do seu país na hora de pagar, então o total pode ser maior.",
+                  )}
+                </p>
+                <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  {pick(
+                    language,
+                    "Nuestra tienda no cobra impuestos: si prefieres, paga aquí con otro método.",
+                    "Our store charges no taxes: if you prefer, pay here with another method.",
+                    "Notre boutique ne facture pas de taxes : si tu préfères, paie ici avec un autre moyen.",
+                    "Il nostro negozio non applica imposte: se preferisci, paga qui con un altro metodo.",
+                    "Nossa loja não cobra impostos: se preferir, pague aqui com outro método.",
+                  )}
+                </p>
+                {splitOffers(items, parentSku).extras.length > 0 && (
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    {pick(
+                      language,
+                      "Hotmart cobra solo el producto principal: las ofertas que agregaste no se incluyen allí.",
+                      "Hotmart charges only the main product: the offers you added are not included there.",
+                      "Hotmart ne facture que le produit principal : les offres ajoutées n'y sont pas incluses.",
+                      "Hotmart addebita solo il prodotto principale: le offerte aggiunte non sono incluse.",
+                      "A Hotmart cobra só o produto principal: as ofertas adicionadas não estão incluídas.",
+                    )}
+                  </p>
+                )}
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => {
+                setHotmartNoticeOpen(false);
+                void redirectToHotmart();
+              }}
+            >
+              OK
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {mpLoading === "stripe_oxxo" && (
         <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-3 bg-white/90 px-6 text-center backdrop-blur-sm dark:bg-neutral-950/90" role="status" aria-live="polite">

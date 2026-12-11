@@ -1,3 +1,4 @@
+import { isAllowedReturnUrl, safeRequestOrigin } from "../_shared/safeReturnUrl.ts";
 // PayPal directo (flujo por redirección): crea la orden en PayPal y devuelve el enlace de aprobación.
 // El precio SIEMPRE se calcula en el servidor (catálogo + cupón), nunca se confía en el navegador.
 // Secretos de Supabase: PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET (y PAYPAL_ENV=sandbox solo para pruebas).
@@ -20,8 +21,8 @@ const BodySchema = z.object({
   payerName: z.string().max(120).optional(),
   payerPhone: z.string().max(30).optional(),
   orderId: z.string().max(80).optional(),
-  returnUrl: z.string().url(),
-  cancelUrl: z.string().url(),
+  returnUrl: z.string().url().refine(isAllowedReturnUrl, "return_url_not_allowed"),
+  cancelUrl: z.string().url().refine(isAllowedReturnUrl, "return_url_not_allowed"),
 });
 
 // Monedas que PayPal acepta y que el checkout ya sabe cobrar; cualquier otra se cobra en USD.

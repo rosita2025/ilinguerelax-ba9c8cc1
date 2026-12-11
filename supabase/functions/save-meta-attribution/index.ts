@@ -38,6 +38,17 @@ Deno.serve(async (req) => {
     }
 
     const expires = new Date(Date.now() + 28 * 24 * 60 * 60 * 1000).toISOString();
+    // Never replace another visitor's still-valid ad click for the same email.
+    const { data: existing } = await supabase
+      .from("meta_attribution")
+      .select("fbc, expires_at")
+      .eq("email", email)
+      .maybeSingle();
+    if (existing?.fbc && new Date(existing.expires_at).getTime() > Date.now()) {
+      return new Response(JSON.stringify({ ok: true, kept: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const { error } = await supabase.from("meta_attribution").upsert(
       { email, fbc, fbp, country, expires_at: expires, updated_at: new Date().toISOString() },
       { onConflict: "email" },

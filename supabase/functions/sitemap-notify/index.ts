@@ -6,13 +6,15 @@
  * modifica datos. Ratelimit natural: GSC rechaza pings muy frecuentes.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { adminCorsHeaders as corsHeaders } from "../_shared/adminCsrf.ts";
+import { adminCorsHeaders as corsHeaders, assertAdminCsrf } from "../_shared/adminCsrf.ts";
 import { pingIndexNow, pingSitemap, productUrl } from "../_shared/indexnow.ts";
 import { resubmitSitemapsGSC, inspectUrlGSC } from "../_shared/gsc.ts";
 import { notifyGoogleIndexing } from "../_shared/googleIndexing.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const adminBlock = await assertAdminCsrf(req);
+  if (adminBlock) return adminBlock;
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,

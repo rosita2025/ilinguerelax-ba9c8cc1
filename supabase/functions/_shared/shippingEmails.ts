@@ -1,3 +1,4 @@
+import "./redactLogs.ts";
 // Correos de envío para pedidos físicos:
 //  1) aviso previo  → "tu digital ya está; el tracking va en camino"
 //  2) tracking nuevo → número de seguimiento + enlace

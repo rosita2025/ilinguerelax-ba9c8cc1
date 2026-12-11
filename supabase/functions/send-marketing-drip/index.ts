@@ -1,3 +1,6 @@
+import { adminCorsHeaders, assertAdminCsrf } from "../_shared/adminCsrf.ts";
+import { assertInternalCall } from "../_shared/internalAuth.ts";
+import "../_shared/redactLogs.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { sendEmail } from "../_shared/brevo.ts";
 import { MARKETING_TEMPLATES } from "../_shared/marketingTemplates.ts";
@@ -7,6 +10,12 @@ const REPLY_TO = 'hola@ilinguerelax.com';
 const BATCH_LIMIT = 50;
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: adminCorsHeaders });
+  // Only the scheduled job (internal key) or an admin with 2FA may run this.
+  if (await assertInternalCall(req)) {
+    const adminBlock = await assertAdminCsrf(req);
+    if (adminBlock) return adminBlock;
+  }
   const admin = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,

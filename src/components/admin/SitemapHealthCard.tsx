@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, RefreshCw, ExternalLink, CheckCircle2, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { adminInvoke } from "@/lib/adminInvoke";
 import { toast } from "sonner";
 
 /**
@@ -19,7 +20,7 @@ const invokeSitemapNotify = async (body: Record<string, string> = {}) => {
   let lastError: Error | null = null;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const { data, error } = await supabase.functions.invoke("sitemap-notify", { body });
+    const { data, error } = await adminInvoke("sitemap-notify", { body });
     if (!error) return data as { slugs?: string[]; notified?: number };
 
     lastError = error;

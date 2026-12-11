@@ -204,7 +204,10 @@ export async function resolveServerPricing(opts: {
 
   // Buscamos por SKU real y también por alias guardados en el catálogo, para
   // que los ids del carrito que no están en el mapa estático sigan resolviendo.
-  const lookups = Array.from(new Set([...skus, ...wanted.map((i) => i.id)]));
+  // Only plain identifiers go into the catalog filter, so an item id can't add filter clauses.
+  const SAFE_ID = /^[A-Za-z0-9._-]{1,160}$/;
+  const lookups = Array.from(new Set([...skus, ...wanted.map((i) => i.id)])).filter((s) => SAFE_ID.test(String(s)));
+  if (!lookups.length) throw new PricingError("Carrito vacío");
   const { data: rows, error } = await supabase
     .from("digital_products")
     .select("sku, name, description, cover_image_url, price_usd, price_usd_latam, price_usd_tienda, active, sku_aliases, local_prices, price_pen, local_usd_prices, is_physical")

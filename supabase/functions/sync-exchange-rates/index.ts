@@ -1,9 +1,17 @@
+import { adminCorsHeaders, assertAdminCsrf } from "../_shared/adminCsrf.ts";
+import { assertInternalCall } from "../_shared/internalAuth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const API_URL = "https://open.er-api.com/v6/latest/USD";
 
 serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: adminCorsHeaders });
+  // Only the scheduled job (internal key) or an admin with 2FA may run this.
+  if (await assertInternalCall(req)) {
+    const adminBlock = await assertAdminCsrf(req);
+    if (adminBlock) return adminBlock;
+  }
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",

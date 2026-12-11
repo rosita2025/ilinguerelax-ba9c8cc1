@@ -1,3 +1,4 @@
+import "./redactLogs.ts";
 // Pushes an abandoned-cart contact to Brevo with rich attributes.
 // The actual Day 1/7/15/30 emails are sent by a Brevo Automation workflow
 // that triggers on the ABANDONED_CART list + ABANDONED_AT attribute.

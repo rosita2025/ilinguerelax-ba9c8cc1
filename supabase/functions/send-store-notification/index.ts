@@ -1,6 +1,8 @@
+import "../_shared/redactLogs.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { resend } from "../_shared/brevo.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { escapeHtml } from "../_shared/escapeHtml.ts";
 
 
 const corsHeaders = {
@@ -15,7 +17,9 @@ interface NotificationRequest {
   productType?: "spanish" | "english" | "german" | "portuguese";
 }
 
-function getEmailContent(productType: string, email: string, storeName: string) {
+function getEmailContent(productType: string, rawEmail: string, rawStoreName: string) {
+  const email = escapeHtml(rawEmail);
+  const storeName = escapeHtml(rawStoreName);
   switch (productType) {
     case "german":
       return {
@@ -202,7 +206,8 @@ const handler = async (req: Request): Promise<Response> => {
       .from("store_subscribers")
       .upsert(
         { email, product_type: productType, store_name: storeName, updated_at: new Date().toISOString() },
-        { onConflict: "email,product_type" }
+        // Never overwrite an existing subscriber's details.
+        { onConflict: "email,product_type", ignoreDuplicates: true }
       );
 
     console.log(`Subscriber ${email} saved to database`);
@@ -224,12 +229,12 @@ const handler = async (req: Request): Promise<Response> => {
     const businessEmail = await resend.emails.send({
       from: "iLingue Relax <hola@ilinguerelax.com>",
       to: ["hola@ilinguerelax.com"],
-      subject: `📬 Nueva suscripción - ${productName}`,
+      subject: `📬 Nueva suscripción - ${productName.replace(/[\r\n]/g, " ")}`,
       html: `
         <h2>Nueva Suscripción de Notificación</h2>
-        <p><strong>Email:</strong> ${email}</p>
-        <p><strong>Producto:</strong> ${productName}</p>
-        <p><strong>Tipo:</strong> ${productType}</p>
+        <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+        <p><strong>Producto:</strong> ${escapeHtml(productName)}</p>
+        <p><strong>Tipo:</strong> ${escapeHtml(productType)}</p>
         <p><strong>Fecha:</strong> ${new Date().toLocaleString()}</p>
       `,
     });

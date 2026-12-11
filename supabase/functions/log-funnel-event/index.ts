@@ -18,7 +18,7 @@ const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_EVENTS = 30; // >30 events / 60s = likely bot
 
 const resolveCountry = async (ip: string | null, fallback: string | null): Promise<string | null> => {
-  if (!ip) return fallback;
+  if (!ip || !/^[0-9a-fA-F:.]{3,45}$/.test(ip)) return fallback;
   if (ipCache.has(ip)) return ipCache.get(ip)!;
   try {
     const r = await fetch(`https://api.country.is/${ip}`, { signal: AbortSignal.timeout(2000) });
@@ -179,7 +179,7 @@ serve(async (req) => {
       });
     }
 
-    return new Response(JSON.stringify({ ok: true, country, is_bot: !!botReason, bot_reason: botReason }), {
+    return new Response(JSON.stringify({ ok: true }), {
       status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

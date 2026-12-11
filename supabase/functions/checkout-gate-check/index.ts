@@ -122,6 +122,8 @@ Deno.serve(async (req) => {
         .from("checkout_rate_hits")
         .select("id")
         .eq("ip", ip)
+        // Only fill a visit that has no email yet; never overwrite someone else's.
+        .is("email", null)
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(1);
@@ -130,7 +132,8 @@ Deno.serve(async (req) => {
         await admin
           .from("checkout_rate_hits")
           .update({ email, ...(country ? { country } : {}), ...(slug ? { slug } : {}) })
-          .eq("id", lastId);
+          .eq("id", lastId)
+          .is("email", null);
         return json({ allowed: true, updated: true });
       }
     }

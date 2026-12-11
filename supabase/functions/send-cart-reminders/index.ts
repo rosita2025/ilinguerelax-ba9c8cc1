@@ -1,3 +1,4 @@
+import { escapeHtml } from "../_shared/escapeHtml.ts";
 // Sends abandoned-cart reminder emails at day 1 / 7 / 15 / 30.
 // - Reads abandoned records from `brevo_sync_logs`
 // - Deduplicates via `cart_reminder_sends` (unique email+sku+step)
@@ -40,7 +41,7 @@ function buildHtml(opts: {
   coupon?: string;
   primaryCta?: string;
 }): string {
-  const greeting = opts.name ? `Hola ${opts.name}` : "Hola";
+  const greeting = opts.name ? `Hola ${escapeHtml(opts.name)}` : "Hola";
   const stepMsg: Record<Step, string> = {
     30: "Notamos que hace unos minutos comenzaste tu compra y no la terminaste. Tus productos siguen reservados — retómalos en 1 clic.",
     1440: "Ayer dejaste tu compra sin finalizar. Te la reservamos para que la retomes fácilmente.",
@@ -49,7 +50,7 @@ function buildHtml(opts: {
 
   const productsHtml = opts.products.map((p) => `
       <div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin-bottom:10px">
-        <div style="font-size:15px;font-weight:600;color:#0f172a">${p.name}</div>
+        <div style="font-size:15px;font-weight:600;color:#0f172a">${escapeHtml(p.name)}</div>
       </div>`).join("");
 
   const plural = opts.products.length > 1;

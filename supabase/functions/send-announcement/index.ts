@@ -1,3 +1,4 @@
+import "../_shared/redactLogs.ts";
 import { assertAdminCsrf } from "../_shared/adminCsrf.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { resend } from "../_shared/brevo.ts";

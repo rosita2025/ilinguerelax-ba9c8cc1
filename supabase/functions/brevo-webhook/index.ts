@@ -74,7 +74,17 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    // No token required — Brevo webhook is open (event log only, no sensitive ops).
+    // Only Brevo knows the shared secret configured in its webhook URL (?token=...).
+    const expected = Deno.env.get("BREVO_WEBHOOK_SECRET") ?? "";
+    const url = new URL(req.url);
+    const provided = url.searchParams.get("token")
+      || req.headers.get("x-brevo-token")
+      || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    if (!expected || provided !== expected) {
+      return new Response(JSON.stringify({ error: "unauthorized" }), {
+        status: 401, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
 
     if (req.method !== "POST") {
       return new Response(JSON.stringify({ error: "method not allowed" }), {

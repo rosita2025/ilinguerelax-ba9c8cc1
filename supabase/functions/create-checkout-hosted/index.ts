@@ -1,3 +1,4 @@
+import { isAllowedReturnUrl, safeRequestOrigin } from "../_shared/safeReturnUrl.ts";
 import { z } from "npm:zod@3.25.76";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 import { normalizeSkus } from "../_shared/digitalSku.ts";
@@ -60,8 +61,8 @@ const BodySchema = z.object({
     state: z.string().max(80).optional(),
     zip: z.string().max(24).optional(),
   }),
-  returnUrl: z.string().url(),
-  cancelUrl: z.string().url().optional(),
+  returnUrl: z.string().url().refine(isAllowedReturnUrl, "return_url_not_allowed"),
+  cancelUrl: z.string().url().refine(isAllowedReturnUrl, "return_url_not_allowed").optional(),
   isRestrictedRetry: z.boolean().optional(),
   // Clic del anuncio de Meta (cookie _fbc/_fbp): se guarda en el pago para que la compra se ligue al anuncio.
   meta: z.object({ fbc: z.string().max(255).optional(), fbp: z.string().max(255).optional() }).optional(),

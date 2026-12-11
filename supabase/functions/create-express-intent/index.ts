@@ -173,8 +173,9 @@ Deno.serve(async (req) => {
     // Customer reutilizable (permite el upsell post-compra con 1 clic).
     let customerId: string | undefined;
     try {
-      const existing = await stripe.customers.list({ email, limit: 1 });
-      customerId = existing.data[0]?.id ?? (await stripe.customers.create({ email, name: fullName })).id;
+      // A fresh customer per purchase: an email typed in the form must never
+      // reuse someone else's saved payment profile.
+      customerId = (await stripe.customers.create({ email, name: fullName })).id;
     } catch (custErr) {
       console.error("[create-express-intent] customer create/find failed (non-fatal):", custErr);
     }

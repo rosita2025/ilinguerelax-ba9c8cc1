@@ -23,6 +23,10 @@ Deno.serve(async (req) => {
     const metadata = body.metadata && typeof body.metadata === "object" ? body.metadata : {};
 
     if (!EMAIL_RE.test(email)) return json({ error: "invalid_email" }, 400);
+    // Server-managed contact lists (buyers, reviews, Brevo) can't be written from the browser.
+    if (/^(store_purchase|review|brevo_|hotmart|stripe|whop|dlocal|manual)/i.test(source)) {
+      return json({ error: "invalid_source" }, 400);
+    }
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -33,7 +37,8 @@ Deno.serve(async (req) => {
       .from("email_contacts")
       .upsert(
         { email, name: name || null, source, product_type: productType, language, metadata },
-        { onConflict: "email,source" },
+        // Keep existing contacts as they are; a public form can only add new ones.
+        { onConflict: "email,source", ignoreDuplicates: true },
       );
 
     if (error) {

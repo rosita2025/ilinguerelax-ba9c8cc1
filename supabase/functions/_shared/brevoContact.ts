@@ -1,3 +1,4 @@
+import "./redactLogs.ts";
 // Upserts a Brevo contact for every real purchase.
 // Called from sendThankYouEmail (stripe/paypal/mp webhooks) and from
 // manage-manual-payments after admin verification.

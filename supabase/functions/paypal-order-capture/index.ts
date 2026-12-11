@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
       .eq("event", "payment_paid")
       .limit(1)
       .maybeSingle();
-    if (alreadyPaid) return json({ status: "paid", orderNumber, email });
+    if (alreadyPaid) return json({ status: "paid", orderNumber });
 
     const token = await accessToken();
     const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
       } else {
         console.error("PayPal capture error:", capRes.status, JSON.stringify(orderData).slice(0, 800));
         await logOrderEvent({ orderNumber, event: "payment_failed", provider: "paypal", status: "ERROR", method: "PayPal", reference: paypalOrderId, detail: `Captura rechazada (${capRes.status}) ${issue.slice(0, 200)}`, customerEmail: email });
-        return json({ status: "failed", orderNumber, email });
+        return json({ status: "failed", orderNumber });
       }
     }
 
@@ -103,11 +103,11 @@ Deno.serve(async (req) => {
     const captureStatus = String(capture?.status ?? orderData?.status ?? "").toUpperCase();
     if (captureStatus === "PENDING") {
       await logOrderEvent({ orderNumber, event: "payment_pending", provider: "paypal", status: "PENDING", method: "PayPal", reference: paypalOrderId, detail: "PayPal dejó el pago pendiente de revisión", customerEmail: email });
-      return json({ status: "pending", orderNumber, email });
+      return json({ status: "pending", orderNumber });
     }
     if (captureStatus !== "COMPLETED") {
       await logOrderEvent({ orderNumber, event: "payment_failed", provider: "paypal", status: captureStatus || "UNKNOWN", method: "PayPal", reference: paypalOrderId, detail: `Estado de PayPal: ${captureStatus || "desconocido"}`, customerEmail: email });
-      return json({ status: "failed", orderNumber, email });
+      return json({ status: "failed", orderNumber });
     }
 
     // Seguridad: lo cobrado debe coincidir con lo que creó el servidor.
@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
       console.error("PayPal digital delivery exception:", e);
     }
 
-    return json({ status: "paid", orderNumber, email });
+    return json({ status: "paid", orderNumber });
   } catch (err) {
     console.error("paypal-order-capture error:", err);
     return json({ status: "error" }, 500);

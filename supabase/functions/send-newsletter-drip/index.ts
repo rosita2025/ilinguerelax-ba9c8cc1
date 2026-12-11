@@ -1,3 +1,4 @@
+import "../_shared/redactLogs.ts";
 // Newsletter drip processor — runs every 6h via pg_cron.
 // - Reads subscribers from email_contacts where source='newsletter_welcome'
 // - For each configured step, checks days_since >= day_offset

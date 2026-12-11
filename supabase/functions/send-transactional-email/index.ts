@@ -1,3 +1,4 @@
+import "../_shared/redactLogs.ts";
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -171,6 +172,29 @@ Deno.serve(async (req) => {
       else if (typeof value === 'number' && Number.isFinite(value)) sanitized[key] = value
     }
     templateData = sanitized
+
+    // A customer notice may only go to the buyer of a manual payment that was
+    // just registered with this exact order number and email.
+    if (templateName === 'customer-manual-pending') {
+      const orderNumber = typeof templateData.orderNumber === 'string' ? templateData.orderNumber : ''
+      const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+      const guardClient = createClient(supabaseUrl, supabaseServiceKey)
+      const { data: mp } = orderNumber
+        ? await guardClient
+            .from('manual_payments')
+            .select('id')
+            .eq('order_number', orderNumber)
+            .ilike('buyer_email', recipientEmail.trim())
+            .gte('created_at', since)
+            .limit(1)
+        : { data: null }
+      if (!mp || mp.length === 0) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+    }
   }
 
 
@@ -313,8 +337,10 @@ Deno.serve(async (req) => {
     })
 
     console.log('Email suppressed', { effectiveRecipient, templateName })
+    // Public callers get the same answer as a normal send, so the endpoint
+    // never reveals who unsubscribed.
     return new Response(
-      JSON.stringify({ success: false, reason: 'email_suppressed' }),
+      JSON.stringify(internal ? { success: false, reason: 'email_suppressed' } : { success: true, queued: true }),
       {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -2,9 +2,13 @@
 // so the owner can later send marketing emails about new products.
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-admin-csrf, x-admin-2fa', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 import { upsertBrevoContact } from "../_shared/brevoContact.ts";
+import { assertInternalCall } from "../_shared/internalAuth.ts";
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Enrolling someone as a buyer is only allowed from our own server code.
+  const blocked = await assertInternalCall(req);
+  if (blocked) return blocked;
 
   try {
     const body = await req.json().catch(() => ({}));

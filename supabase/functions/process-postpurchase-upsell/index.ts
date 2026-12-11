@@ -1,3 +1,4 @@
+import "../_shared/redactLogs.ts";
 // Upsell post-compra, genérico por producto y por método de pago.
 //  · Fuente de compras: digital_email_sends (toda entrega digital, sea Stripe, dLocal Go,
 //    Mercado Pago, Yape/Plin, transferencia/SPEI México, PayPal...) + compras de Hotmart

@@ -42,7 +42,22 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    adminLog("ai-gateway", "info", "proxy_request", { model, messagesCount: messages?.length });
+    // Only plain user prompts and known models; system instructions are fixed here.
+    const ALLOWED_MODELS = new Set(["google/gemini-2.0-flash", "google/gemini-2.5-flash", "google/gemini-3-flash-preview"]);
+    const validMessages = Array.isArray(messages) && messages.length > 0 && messages.length <= 10 &&
+      messages.every((m: any) => m && m.role === "user" && typeof m.content === "string" && m.content.length <= 20000);
+    if (!validMessages || !ALLOWED_MODELS.has(String(model))) {
+      return new Response(JSON.stringify({ error: "Invalid request" }), {
+        status: 400,
+        headers: { ...adminCorsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const safeMessages = [
+      { role: "system", content: "You write product copy and SEO text for the iLingue Relax store admin. Answer only with the requested content." },
+      ...messages.map((m: any) => ({ role: "user", content: m.content })),
+    ];
+
+    adminLog("ai-gateway", "info", "proxy_request", { model, messagesCount: messages.length });
 
     const aiRes = await fetch(AI_URL, {
       method: "POST",
@@ -52,7 +67,7 @@ const handler = async (req: Request): Promise<Response> => {
       },
       body: JSON.stringify({
         model,
-        messages,
+        messages: safeMessages,
       }),
     });
 

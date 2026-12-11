@@ -1,3 +1,4 @@
+import { isAllowedReturnUrl, safeRequestOrigin } from "../_shared/safeReturnUrl.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 
@@ -41,8 +42,8 @@ serve(async (req) => {
         },
       ],
       mode: "payment",
-      success_url: `${req.headers.get("origin")}/payment-success`,
-      cancel_url: `${req.headers.get("origin")}/products/spanish-5000-words?payment=canceled`,
+      success_url: `${safeRequestOrigin(req)}/payment-success`,
+      cancel_url: `${safeRequestOrigin(req)}/products/spanish-5000-words?payment=canceled`,
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

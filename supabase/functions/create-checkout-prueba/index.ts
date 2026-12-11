@@ -1,3 +1,4 @@
+import { isAllowedReturnUrl, safeRequestOrigin } from "../_shared/safeReturnUrl.ts";
 import { z } from "npm:zod@3.25.76";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 import { normalizeSkus } from "../_shared/digitalSku.ts";
@@ -58,7 +59,7 @@ const BodySchema = z.object({
     state: z.string().max(80).optional(),
     zip: z.string().max(24).optional(),
   }),
-  returnUrl: z.string().url(),
+  returnUrl: z.string().url().refine(isAllowedReturnUrl, "return_url_not_allowed"),
   isRestrictedRetry: z.boolean().optional(),
 });
 

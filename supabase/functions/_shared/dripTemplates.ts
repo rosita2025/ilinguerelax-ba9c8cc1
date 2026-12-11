@@ -1,3 +1,4 @@
+import { escapeHtml } from './escapeHtml.ts';
 // Drip newsletter templates — 9 steps, multi-language.
 // Product-focused steps render a card grid (image + name + button, no prices)
 // so subscribers see all our best products regardless of native language.
@@ -430,7 +431,7 @@ function renderCards(lang: DripLang): string {
 export function getDripCopy(step: DripStepKey, lang: DripLang, name?: string): { subject: string; html: string; text: string } {
   const bundle = STEPS[step];
   const c: Copy = bundle[lang] ?? bundle.es ?? bundle.en!;
-  const hello = c.hello(name);
+  const hello = c.hello(name ? escapeHtml(name) : undefined);
   const cardsHtml = c.showcase && cardsFor(lang).length ? renderCards(lang) : '';
   const nav = lang === 'it'
     ? { products: 'Prodotti', contact: 'Contatti', unsub: 'Annulla l\'iscrizione' }

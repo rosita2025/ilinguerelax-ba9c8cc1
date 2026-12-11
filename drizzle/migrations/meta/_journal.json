@@ -43,6 +43,13 @@
       "when": 1796765050991,
       "tag": "0005_block_public_hotmart_funnel_events",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796963875228,
+      "tag": "0006_tighten_config_reads_and_has_role",
+      "breakpoints": true
     }
   ]
 }

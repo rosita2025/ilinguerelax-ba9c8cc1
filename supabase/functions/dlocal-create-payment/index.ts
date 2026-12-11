@@ -1,3 +1,4 @@
+import { isAllowedReturnUrl, safeRequestOrigin } from "../_shared/safeReturnUrl.ts";
 // dLocal Go — creación de pago (API REST)
 // Docs: https://docs.dlocalgo.com/  ·  POST https://api.dlocalgo.com/v1/payments
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -39,8 +40,8 @@ const BodySchema = z.object({
   // Solo una pista (el servidor recalcula el total): el tope de 200000 rechazaba pedidos en COP, CLP, ARS… (US$ 50 ≈ COP 200.000).
   amount: z.number().positive().max(1_000_000_000).optional(),
   expectedTotalUsd: z.number().positive().max(200000).optional(),
-  successUrl: z.string().url(),
-  backUrl: z.string().url(),
+  successUrl: z.string().url().refine(isAllowedReturnUrl, "return_url_not_allowed"),
+  backUrl: z.string().url().refine(isAllowedReturnUrl, "return_url_not_allowed"),
 });
 
 const json = (b: unknown, s = 200) =>

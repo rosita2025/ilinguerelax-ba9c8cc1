@@ -1,3 +1,4 @@
+import { isAllowedReturnUrl, safeRequestOrigin } from "../_shared/safeReturnUrl.ts";
 import { z } from "npm:zod@3.25.76";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
 
@@ -25,7 +26,7 @@ const BodySchema = z.object({
   quantity: z.number().int().min(1).max(10).default(1),
   email: z.string().email().max(255).optional(),
   environment: z.enum(["sandbox", "live"]),
-  returnUrl: z.string().url(),
+  returnUrl: z.string().url().refine(isAllowedReturnUrl, "return_url_not_allowed"),
 });
 
 let cachedRates: { standardId: string; freeId: string } | null = null;

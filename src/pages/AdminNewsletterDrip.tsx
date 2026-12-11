@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { adminInvoke } from "@/lib/adminInvoke";
 import { useAdminKey } from "@/components/admin/AdminGate";
 import { FunctionsHttpError } from "@supabase/supabase-js";
@@ -57,14 +56,13 @@ export default function AdminNewsletterDrip() {
 
   async function loadAll() {
     setLoading(true);
-    const [{ data: cfg }, { data: rows }, { data: logs }] = await Promise.all([
-      supabase.from("newsletter_drip_config").select("*").order("step"),
-      supabase.from("newsletter_drip_sends").select("*").order("created_at", { ascending: false }).limit(50),
-      supabase.from("brevo_sync_logs").select("*").order("created_at", { ascending: false }).limit(20)
-    ]);
-    setConfig((cfg as DripConfigRow[]) || []);
-    setSends((rows as SendRow[]) || []);
-    setSyncLogs(logs || []);
+    const { data } = await adminInvoke<any>("list-marketing-drips", { body: { adminKey, limit: 50 } });
+    const cfg = ((data?.configs?.newsletter ?? []) as DripConfigRow[]).slice().sort((a, b) => a.step - b.step);
+    const rows = ((data?.sends ?? []) as any[]).filter((r) => r.category === "newsletter");
+    const logs = ((data?.abandonedLogs ?? []) as any[]).slice(0, 20);
+    setConfig(cfg);
+    setSends(rows as SendRow[]);
+    setSyncLogs(logs);
     if (!stepKey && cfg && cfg.length) setStepKey((cfg[0] as any).template_key);
     setLoading(false);
   }

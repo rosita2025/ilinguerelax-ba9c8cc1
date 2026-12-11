@@ -34,7 +34,7 @@ serve(async (req) => {
     if (transaction) {
       const { data } = await supabase
         .from("funnel_events")
-        .select("product_id,value,currency,email,session_id,created_at")
+        .select("product_id,value,currency,session_id,created_at")
         .eq("provider", "hotmart")
         .eq("event_name", "Purchase")
         .eq("session_id", transaction)
@@ -43,22 +43,8 @@ serve(async (req) => {
       row = data?.[0] ?? null;
     }
 
-    if (!row && email) {
-      // Fallback: Hotmart no siempre reenvía la transacción en el redirect.
-      // Aceptamos una compra aprobada del mismo correo en las últimas 6 horas.
-      const since = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
-      const { data } = await supabase
-        .from("funnel_events")
-        .select("product_id,value,currency,email,session_id,created_at")
-        .eq("provider", "hotmart")
-        .eq("event_name", "Purchase")
-        .ilike("email", email)
-        .gte("created_at", since)
-        .order("created_at", { ascending: false })
-        .limit(1);
-      row = data?.[0] ?? null;
-    }
-
+    // Only an exact transaction id can verify a purchase: looking up by email
+    // alone would let anyone learn what another person bought.
     if (!row) {
       // Auditoría: página de gracias cargada sin compra confirmada en el servidor.
       console.warn("hotmart-success unverified visit", { transaction, hasEmail: !!email });
@@ -69,7 +55,7 @@ serve(async (req) => {
           provider: "hotmart",
           session_id: transaction || null,
           email: email || null,
-          event_data: { transaction, email, reason: "no_approved_purchase_found" },
+          event_data: { transaction, reason: "no_approved_purchase_found" },
         });
       } catch (_) { /* auditoría best-effort */ }
 
@@ -84,7 +70,7 @@ serve(async (req) => {
         product_id: row.product_id ?? null,
         value: typeof row.value === "number" ? row.value : Number(row.value) || 0,
         currency: row.currency ?? "USD",
-        transaction: row.session_id ?? transaction ?? null,
+        transaction: transaction || null,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );

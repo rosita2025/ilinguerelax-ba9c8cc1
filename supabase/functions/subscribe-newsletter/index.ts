@@ -1,3 +1,5 @@
+import { escapeHtml } from '../_shared/escapeHtml.ts';
+import "../_shared/redactLogs.ts";
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-admin-csrf, x-admin-2fa', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { upsertBrevoContact } from '../_shared/brevoContact.ts';
@@ -199,7 +201,7 @@ const T: Record<Lang, {
 
 function buildWelcomeEmail(lang: Lang, name?: string) {
   const t = T[lang];
-  const hola = t.hello(name);
+  const hola = t.hello(name ? escapeHtml(name) : undefined);
   const text = `${hola}
 
 ${t.welcome}
@@ -296,7 +298,8 @@ Deno.serve(async (req) => {
     const guard = await guardEmail(supabase, email);
     if (!guard.ok) {
       console.warn('[subscribe-newsletter] correo rechazado:', guard.email, guard.reason);
-      return new Response(JSON.stringify({ error: 'invalid_email', reason: guard.reason }), {
+      // Generic answer: never reveal which private rule rejected the address.
+      return new Response(JSON.stringify({ error: 'invalid_email' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

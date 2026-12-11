@@ -14,6 +14,17 @@ const BUCKET = "product-images";
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB decoded
 const PATH_RE = /^[a-z0-9-]{1,150}\/[a-z0-9-]{1,80}\.(webp|jpg|jpeg|png|gif|avif)$/;
 
+function sniffImageType(b: Uint8Array): string | null {
+  const ascii = (from: number, len: number) => String.fromCharCode(...b.slice(from, from + len));
+  if (b.length < 12) return null;
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && ascii(1, 3) === "PNG") return "image/png";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") return "image/webp";
+  if (ascii(0, 4) === "GIF8") return "image/gif";
+  if (ascii(4, 4) === "ftyp" && /avif|avis/.test(ascii(8, 4))) return "image/avif";
+  return null;
+}
+
 function decodeBase64(b64: string): Uint8Array {
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
@@ -85,6 +96,16 @@ Deno.serve(withAdminLogging("admin-upload-product-image", async (req) => {
       headers: { ...adminCorsHeaders, "Content-Type": "application/json" },
     });
   }
+
+  // Trust the file's own bytes, not the claimed type: only real JPEG/PNG/WebP/GIF/AVIF.
+  const sniffed = sniffImageType(bytes);
+  if (!sniffed) {
+    return new Response(JSON.stringify({ error: "Invalid image file" }), {
+      status: 400,
+      headers: { ...adminCorsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  contentType = sniffed;
 
   const admin = createClient(
     Deno.env.get("SUPABASE_URL")!,

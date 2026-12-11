@@ -30,3 +30,13 @@ export const pickUserAgent = (
   if (b.length >= MIN_UA_LENGTH) return { ua: b, viaProxy: true };
   return { ua: h, viaProxy: false };
 };
+
+// Rastreador que ejecuta JavaScript (≈300 sesiones/día desde el 10-dic, casi todas en «/», sin país, 1–2 eventos,
+// incluso con los macros de anuncio sin rellenar «utm:{{campaign.id}}»): usa SIEMPRE este user-agent exacto de
+// Windows + Chrome 152 (versión fija; las personas usan versiones más nuevas: ayer 0 de 243 sesiones y el 9-dic 0 de 75).
+// Solo se aplica cuando el user-agent llegó por el cuerpo (proxy), nunca a quien trae el encabezado normal.
+const PROXY_CRAWLER_UA =
+  /^Mozilla\/5\.0 \(Windows NT 10\.0; Win64; x64\) AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/152\.0\.0\.0 Safari\/537\.36$/;
+
+export const isProxyCrawlerUa = (ua: string | null | undefined): boolean =>
+  !!ua && PROXY_CRAWLER_UA.test(ua.trim());

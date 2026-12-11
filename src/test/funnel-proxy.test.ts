@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCloudflareIp, pickUserAgent } from "../../supabase/functions/_shared/funnelProxy";
+import { isCloudflareIp, isProxyCrawlerUa, pickUserAgent } from "../../supabase/functions/_shared/funnelProxy";
 
 describe("log-funnel-event detrás de un proxy (Lovable Cloud / Cloudflare)", () => {
   it("reconoce IPs de Cloudflare (la que llenó el panel de «bots»)", () => {
@@ -26,5 +26,14 @@ describe("log-funnel-event detrás de un proxy (Lovable Cloud / Cloudflare)", ()
   it("sin ninguno de los dos queda vacío (se sigue contando como bot)", () => {
     expect(pickUserAgent("", undefined)).toEqual({ ua: "", viaProxy: false });
     expect(pickUserAgent("", "x")).toEqual({ ua: "", viaProxy: false });
+  });
+
+  it("reconoce al rastreador de Chrome 152 y no a personas con otras versiones", () => {
+    const bot = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36";
+    expect(isProxyCrawlerUa(bot)).toBe(true);
+    expect(isProxyCrawlerUa(bot.replace("152", "158"))).toBe(false);
+    expect(isProxyCrawlerUa(bot + " Edg/152.0.0.0")).toBe(false);
+    expect(isProxyCrawlerUa("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15")).toBe(false);
+    expect(isProxyCrawlerUa(null)).toBe(false);
   });
 });

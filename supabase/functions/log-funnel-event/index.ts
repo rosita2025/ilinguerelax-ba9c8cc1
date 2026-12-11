@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { isCloudflareIp, pickUserAgent } from "../_shared/funnelProxy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -80,6 +81,7 @@ const classifyBot = (
   filters: typeof filtersCache,
   headers: Headers,
   ip: string | null,
+  viaProxy = false,
 ): string | null => {
   // 1. no session id → almost certainly non-browser
   if (!sessionId || sessionId.length < 6) return "no_session";
@@ -91,14 +93,15 @@ const classifyBot = (
   if (filters.ua && filters.ua.test(ua)) return "bot_ua_custom";
   if (filters.referrer && filters.referrer.test(referer)) return "bot_referrer";
   // 5. real browsers ALWAYS send Accept-Language — scrapers often skip it
+  // (Si pasó por un proxy que quita los encabezados del navegador, esta señal no sirve: se omite.)
   const acceptLang = headers.get("accept-language") || "";
-  if (!acceptLang || acceptLang.length < 2) return "no_accept_language";
+  if (!viaProxy && (!acceptLang || acceptLang.length < 2)) return "no_accept_language";
   // 6. modern browsers send Sec-Fetch-* + Sec-Ch-Ua on Chromium/Edge/Firefox 90+
   //    Absence of BOTH sec-fetch-site AND sec-ch-ua on a Chrome/Edge UA = scraper mimic
   const secFetch = headers.get("sec-fetch-site");
   const secChUa = headers.get("sec-ch-ua");
   const looksChromium = /Chrome|Edg|OPR/i.test(ua) && !/Firefox/i.test(ua);
-  if (looksChromium && !secFetch && !secChUa) return "no_sec_fetch";
+  if (!viaProxy && looksChromium && !secFetch && !secChUa) return "no_sec_fetch";
   // 7. datacenter IP (AWS/GCP/Azure/DO/Linode) → not a real user
   if (isDatacenterIp(ip)) return "datacenter_ip";
   // 8. burst rate — >RATE_MAX_EVENTS events in 60s from same session
@@ -120,17 +123,16 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
-    const ua = req.headers.get("user-agent") || "";
     const referer = req.headers.get("referer") || req.headers.get("referrer") || "";
     const xff = req.headers.get("x-forwarded-for") || "";
     const ip = xff.split(",")[0]?.trim() || req.headers.get("x-real-ip") || null;
 
     const body = await req.json().catch(() => ({}));
+    // El dominio de backend de Lovable Cloud (detrás de Cloudflare) no reenvía el user-agent ni la IP real:
+    // se usa el user-agent que manda el navegador en el cuerpo y la IP de Cloudflare no cuenta como IP del visitante.
+    const { ua, viaProxy } = pickUserAgent(req.headers.get("user-agent"), body.ua);
+    const proxyIp = isCloudflareIp(ip);
+    const visitorIp = proxyIp ? null : ip;
     const event_name = String(body.event_name || "");
     if (!ALLOWED.has(event_name)) {
       return new Response(JSON.stringify({ error: "Invalid event_name" }), {
@@ -138,13 +140,18 @@ serve(async (req) => {
       });
     }
 
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
     const filters = await loadFilters(supabase);
     const sid = typeof body.session_id === "string" ? body.session_id : null;
 
-    let botReason: string | null = classifyBot(ua, sid, referer, filters, req.headers, ip);
-    if (!botReason && ip && filters.ips.has(ip)) botReason = "bot_ip";
+    let botReason: string | null = classifyBot(ua, sid, referer, filters, req.headers, visitorIp, viaProxy);
+    if (!botReason && visitorIp && filters.ips.has(visitorIp)) botReason = "bot_ip";
 
-    const country = await resolveCountry(ip, body.country || null);
+    const country = await resolveCountry(visitorIp, body.country || null);
 
     const { error } = await supabase.from("funnel_events").insert({
       event_name,
@@ -159,7 +166,7 @@ serve(async (req) => {
       is_bot: !!botReason,
       bot_reason: botReason,
       user_agent: ua ? ua.slice(0, 300) : null,
-      ip: ip ? ip.slice(0, 60) : null,
+      ip: visitorIp ? visitorIp.slice(0, 60) : null,
       // Guardamos proveedor y motivo para poder diagnosticar pagos fallidos.
       provider: typeof body.provider === "string" ? body.provider.slice(0, 60) : null,
       error_reason: typeof body.reason === "string" ? body.reason.slice(0, 300) : null,

@@ -281,6 +281,7 @@ const logFunnelEvent = (eventName: string, params: Record<string, unknown>) => {
         page_path: window.location.pathname,
         country: getCountry(),
         referrer: getAttributionReferrer(),
+        ua: typeof navigator !== "undefined" ? navigator.userAgent : null,
         // Diagnóstico de pagos fallidos: método usado y mensaje de error.
         provider: typeof params.provider === "string" ? params.provider : null,
         reason: typeof params.reason === "string" ? params.reason : null,

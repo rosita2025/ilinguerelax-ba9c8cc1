@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { isCloudflareIp, pickUserAgent } from "../../supabase/functions/_shared/funnelProxy";
+
+describe("log-funnel-event detrás de un proxy (Lovable Cloud / Cloudflare)", () => {
+  it("reconoce IPs de Cloudflare (la que llenó el panel de «bots»)", () => {
+    expect(isCloudflareIp("2a06:98c0:3600::103")).toBe(true);
+    expect(isCloudflareIp("2606:4700:4700::1111")).toBe(true);
+    expect(isCloudflareIp("104.18.4.1")).toBe(true);
+    expect(isCloudflareIp("172.68.10.2")).toBe(true);
+  });
+  it("no confunde visitantes reales con Cloudflare", () => {
+    expect(isCloudflareIp("190.42.10.5")).toBe(false);
+    expect(isCloudflareIp("2800:200:1::1")).toBe(false);
+    expect(isCloudflareIp("8.8.8.8")).toBe(false);
+    expect(isCloudflareIp(null)).toBe(false);
+  });
+  it("usa el user-agent del encabezado si llega", () => {
+    const h = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15";
+    expect(pickUserAgent(h, "otro")).toEqual({ ua: h, viaProxy: false });
+  });
+  it("si el proxy lo quitó, usa el que manda el navegador", () => {
+    const b = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 FB_IAB/FB4A";
+    expect(pickUserAgent("", b)).toEqual({ ua: b, viaProxy: true });
+    expect(pickUserAgent(null, b).viaProxy).toBe(true);
+  });
+  it("sin ninguno de los dos queda vacío (se sigue contando como bot)", () => {
+    expect(pickUserAgent("", undefined)).toEqual({ ua: "", viaProxy: false });
+    expect(pickUserAgent("", "x")).toEqual({ ua: "", viaProxy: false });
+  });
+});

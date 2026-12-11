@@ -224,6 +224,8 @@ const RouteTracker = () => {
           page_path: location.pathname,
           country: localStorage.getItem("ilr_country"),
           referrer: getAttributionReferrer(),
+          // El proxy del backend puede quitar el user-agent: lo mandamos también aquí (si no, se cuenta como bot).
+          ua: typeof navigator !== "undefined" ? navigator.userAgent : null,
         },
       });
     } catch (_) { /* noop */ }

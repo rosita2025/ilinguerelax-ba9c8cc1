@@ -36,7 +36,10 @@ export const pickUserAgent = (
 // Windows + Chrome 152 (versión fija; las personas usan versiones más nuevas: ayer 0 de 243 sesiones y el 9-dic 0 de 75).
 // Solo se aplica cuando el user-agent llegó por el cuerpo (proxy), nunca a quien trae el encabezado normal.
 const PROXY_CRAWLER_UA =
-  /^Mozilla\/5\.0 \(Windows NT 10\.0; Win64; x64\) AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/152\.0\.0\.0 Safari\/537\.36$/;
+  /^Mozilla\/5\.0 \(Windows NT 10\.0; Win64; x64\) AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/(\d{2,3})\.0\.0\.0 Safari\/537\.36$/;
 
-export const isProxyCrawlerUa = (ua: string | null | undefined): boolean =>
-  !!ua && PROXY_CRAWLER_UA.test(ua.trim());
+// Windows 10 se actualiza solo: una persona NO usa un Chrome de escritorio ≤ 152 (el rastreador usa 152 y otros más viejos: 113, 115, 116, 146…).
+export const isProxyCrawlerUa = (ua: string | null | undefined): boolean => {
+  const m = ua ? PROXY_CRAWLER_UA.exec(ua.trim()) : null;
+  return !!m && Number(m[1]) <= 152;
+};

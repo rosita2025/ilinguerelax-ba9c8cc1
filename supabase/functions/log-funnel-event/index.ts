@@ -14,6 +14,7 @@ const ipCache = new Map<string, string>();
 
 // In-memory rate tracker per session (detects bursts characteristic of bots)
 const sessionRate = new Map<string, number[]>(); // sid -> timestamps ms
+const backfilledSessions = new Set<string>();
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_EVENTS = 30; // >30 events / 60s = likely bot
 
@@ -153,6 +154,13 @@ serve(async (req) => {
     if (!botReason && viaProxy && isProxyCrawlerUa(ua)) botReason = "crawler_proxy";
 
     const country = await resolveCountry(visitorIp, body.country || null);
+    // Sin IP real (proxy) el país llega del navegador y el primer evento sale antes de saberlo: al llegar el país
+    // se completa en los eventos anteriores de la MISMA sesión (una vez por sesión y por instancia).
+    if (country && sid && !backfilledSessions.has(sid)) {
+      backfilledSessions.add(sid);
+      if (backfilledSessions.size > 5000) backfilledSessions.clear();
+      await supabase.from("funnel_events").update({ country }).eq("session_id", sid).is("country", null);
+    }
 
     const { error } = await supabase.from("funnel_events").insert({
       event_name,

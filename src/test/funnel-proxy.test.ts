@@ -32,6 +32,9 @@ describe("log-funnel-event detrás de un proxy (Lovable Cloud / Cloudflare)", ()
     const bot = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36";
     expect(isProxyCrawlerUa(bot)).toBe(true);
     expect(isProxyCrawlerUa(bot.replace("152", "158"))).toBe(false);
+    expect(isProxyCrawlerUa(bot.replace("152", "116"))).toBe(true);
+    expect(isProxyCrawlerUa(bot.replace("152", "146"))).toBe(true);
+    expect(isProxyCrawlerUa(bot.replace("152", "153"))).toBe(false);
     expect(isProxyCrawlerUa(bot + " Edg/152.0.0.0")).toBe(false);
     expect(isProxyCrawlerUa("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15")).toBe(false);
     expect(isProxyCrawlerUa(null)).toBe(false);

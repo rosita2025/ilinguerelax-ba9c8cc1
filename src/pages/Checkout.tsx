@@ -1,3 +1,4 @@
+import { getClientId } from "@/lib/clientId";
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { getAdCampaign } from "@/lib/metaAttribution";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -127,6 +128,8 @@ export default function Checkout() {
             referer: (typeof document !== "undefined" && document.referrer) || "",
             country: (region.country || "").toUpperCase(),
             internal: isInternalTraffic(),
+            ua: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
+            cid: getClientId(),
             ...getAdCampaign(),
           },
         });
@@ -185,7 +188,7 @@ export default function Checkout() {
     const tid = setTimeout(() => {
       supabase.functions
         .invoke("checkout-gate-check", {
-          body: { slug, email, country: (region.country || "").toUpperCase(), internal: isInternalTraffic() },
+          body: { slug, email, country: (region.country || "").toUpperCase(), internal: isInternalTraffic(), ua: typeof navigator !== "undefined" ? navigator.userAgent : undefined, cid: getClientId() },
         })
         .catch(() => {});
     }, 1200);

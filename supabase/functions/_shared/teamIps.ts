@@ -6,6 +6,8 @@
 // deno-lint-ignore no-explicit-any
 type SupabaseClient = any;
 
+import { isCloudflareIp } from "./funnelProxy.ts";
+
 const TEAM_NOTE = "Equipo (admin)";
 const TTL_MS = 30 * 24 * 3600 * 1000;
 const seenThisInstance = new Map<string, number>();
@@ -14,6 +16,8 @@ export function callerIp(req: Request): string | null {
   const xff = req.headers.get("x-forwarded-for") || "";
   const ip = xff.split(",")[0]?.trim() || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "";
   if (!ip || ip === "unknown" || ip.startsWith("127.") || ip.startsWith("10.") || ip.startsWith("192.168.")) return null;
+  // La IP de Cloudflare (proxy del backend) es la de TODOS los visitantes: nunca es «del equipo».
+  if (isCloudflareIp(ip)) return null;
   return ip.slice(0, 60);
 }
 
@@ -45,7 +49,7 @@ export async function loadExcludedIps(admin: SupabaseClient): Promise<Set<string
   if (Date.now() < excludedCache.expires) return excludedCache.ips;
   try {
     const { data } = await admin.from("bot_filters").select("pattern").eq("kind", "ip").eq("enabled", true);
-    const ips = new Set(((data ?? []) as { pattern: string }[]).map((r) => String(r.pattern).trim()).filter(Boolean));
+    const ips = new Set(((data ?? []) as { pattern: string }[]).map((r) => String(r.pattern).trim()).filter((v) => v && !isCloudflareIp(v)));
     excludedCache = { ips, expires: Date.now() + 60_000 };
     return ips;
   } catch {

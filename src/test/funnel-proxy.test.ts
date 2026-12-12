@@ -37,3 +37,12 @@ describe("log-funnel-event detrás de un proxy (Lovable Cloud / Cloudflare)", ()
     expect(isProxyCrawlerUa(null)).toBe(false);
   });
 });
+
+describe("IP del equipo y proxy", () => {
+  it("la IP de Cloudflare nunca cuenta como IP del equipo", async () => {
+    const { callerIp } = await import("../../supabase/functions/_shared/teamIps");
+    const req = (ip: string) => new Request("https://x.test", { headers: { "x-forwarded-for": ip } });
+    expect(callerIp(req("2a06:98c0:3600::103"))).toBeNull();
+    expect(callerIp(req("179.6.169.1"))).toBe("179.6.169.1");
+  });
+});

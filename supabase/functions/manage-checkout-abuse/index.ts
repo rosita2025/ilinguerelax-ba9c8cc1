@@ -7,6 +7,7 @@
 
 import { assertAdminCsrf } from "../_shared/adminCsrf.ts";
 import { registerTeamIp, loadExcludedIps } from "../_shared/teamIps.ts";
+import { isCloudflareIp } from "../_shared/funnelProxy.ts";
 import { getPurchasedEmails, getClientSidePurchaseEmails, markCartsConverted } from "../_shared/purchasedEmails.ts";
 import { listOxxoPending, recordOxxoPendingEvents } from "../_shared/oxxoPending.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -159,7 +160,8 @@ Deno.serve(async (req) => {
           (data || [])
             .filter((r) => !(r as { country: string | null }).country)
             .map((r) => (r as { ip: string }).ip)
-            .filter((ip) => ip && ip !== "unknown" && !ip.startsWith("127.") && !ip.startsWith("192.168.") && !ip.startsWith("10.")),
+            // `cf:<id>` = visita por el proxy de Cloudflare (no es una IP) y la IP de Cloudflare no dice dónde está la persona: no se geolocaliza.
+            .filter((ip) => ip && ip !== "unknown" && !ip.startsWith("cf:") && !isCloudflareIp(ip) && !ip.startsWith("127.") && !ip.startsWith("192.168.") && !ip.startsWith("10.")),
         ),
       ].slice(0, 250);
 

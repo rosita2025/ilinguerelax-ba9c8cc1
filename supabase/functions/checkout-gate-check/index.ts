@@ -9,6 +9,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { loadExcludedIps } from "../_shared/teamIps.ts";
+import { isCloudflareIp, pickUserAgent } from "../_shared/funnelProxy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -80,17 +81,25 @@ Deno.serve(async (req) => {
       internal?: boolean;
       campaign?: string | null;
       ad?: string | null;
+      ua?: string;
+      cid?: string;
     };
     const slug = (body.slug || "").toString().slice(0, 120) || null;
-    const ip = clientIp(req);
-    const ua = (req.headers.get("user-agent") || "").slice(0, 300);
+    // Detrás del proxy de Lovable Cloud (Cloudflare) todos los visitantes llegan con la MISMA IP y sin user-agent:
+    // se usa el identificador del navegador (`cid`) como «IP» (no mezcla visitas ni se descartan como repetidas) y
+    // el user-agent que manda el navegador.
+    const rawIp = clientIp(req);
+    const viaProxyIp = isCloudflareIp(rawIp);
+    const cid = (body.cid || "").toString().replace(/[^A-Za-z0-9._-]/g, "").slice(0, 60);
+    const ip = viaProxyIp ? `cf:${cid || "anon"}` : rawIp;
+    const ua = pickUserAgent(req.headers.get("user-agent"), body.ua).ua.slice(0, 300);
     // Preferimos el referer que envía el cliente (document.referrer) porque
     // el header HTTP suele venir de nuestro propio dominio. Fallback al header.
     const referer = ((body.referer || req.headers.get("referer") || "") + "").slice(0, 500) || null;
     const source = detectSource(ua, referer);
     // País: cabecera del edge (Cloudflare/Supabase) o el país detectado por IP
     // en el cliente (ipapi.co) como respaldo.
-    const headerCountry =
+    const headerCountry = viaProxyIp ? "" :
       req.headers.get("cf-ipcountry") ||
       req.headers.get("x-country") ||
       req.headers.get("x-vercel-ip-country") ||

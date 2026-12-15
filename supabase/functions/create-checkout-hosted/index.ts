@@ -134,6 +134,9 @@ Deno.serve(async (req) => {
     }
     const initialForceUsd = !isOxxo && (body.isRestrictedRetry || isRestrictedCurrency(country));
 
+    // Crear el cliente en Stripe nunca debe impedir una compra: si Stripe rechazara `customer_creation`, se reintenta sin él.
+    let useCustomerCreation = true;
+
     // Crea la sesión en la moneda local del comprador o, con forceUsd, en dólares.
     // Si Stripe no acepta la moneda local (ej. cuenta sin esa moneda), se reintenta solo en USD: el comprador nunca ve un error por la moneda.
     const createSession = async (forceUsd: boolean): Promise<{ session: { url?: string | null } } | { tooSmall: true } | { oxxo: { number: string; url: string; expires_at: string | null; payment_intent: string } }> => {
@@ -326,7 +329,7 @@ Deno.serve(async (req) => {
       customer_email: body.contact.email,
       // Sin esto Stripe deja al comprador como «invitado» (no aparece en Clientes ni en «Clientes nuevos»). Crea un cliente NUEVO
       // por compra (nunca reutiliza el de otra persona con el mismo correo, así no se exponen tarjetas guardadas ajenas).
-      customer_creation: "always",
+      ...(useCustomerCreation ? { customer_creation: "always" as const } : {}),
       payment_intent_data: {
         description: productSummary || "iLingue Relax Digital",
         receipt_email: body.contact.email,
@@ -337,15 +340,28 @@ Deno.serve(async (req) => {
     return { session };
     };
 
+    const attemptSession = async (forceUsd: boolean) => {
+      try {
+        return await createSession(forceUsd);
+      } catch (e) {
+        if (useCustomerCreation && /customer_creation/i.test(String((e as any)?.message ?? ""))) {
+          useCustomerCreation = false;
+          console.warn("[Stripe Hosted] customer_creation rechazado; se reintenta sin crear cliente:", (e as any)?.message);
+          return await createSession(forceUsd);
+        }
+        throw e;
+      }
+    };
+
     let created;
     try {
-      created = await createSession(initialForceUsd);
+      created = await attemptSession(initialForceUsd);
     } catch (firstErr) {
       const fe = firstErr as any;
       const currencyRejected = fe?.code === "currency_not_supported" || /currency|adaptive pricing|not supported/i.test(String(fe?.message ?? ""));
       if (initialForceUsd || isOxxo || !currencyRejected) throw firstErr;
       console.warn(`[Stripe Hosted] Moneda ${currency.toUpperCase()} rechazada (${fe?.code ?? fe?.message}); reintentando en USD`);
-      created = await createSession(true);
+      created = await attemptSession(true);
     }
     if ("tooSmall" in created) {
       return new Response(

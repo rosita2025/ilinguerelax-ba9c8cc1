@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Shield, Trash2, RefreshCw, MessageCircle, Timer, Smartphone, Monitor } from "lucide-react";
+import { Shield, BadgeCheck, Trash2, RefreshCw, MessageCircle, Timer, Smartphone, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminInvoke } from "@/lib/adminInvoke";
 import { useToast } from "@/hooks/use-toast";
@@ -520,6 +520,21 @@ export default function AdminCheckoutAbuse() {
     }
   };
 
+  // Marca a mano que una persona YA COMPRÓ (p. ej. por Hotmart cuando su aviso no llegó): deja un pedido pagado en el historial.
+  const markPurchased = async (email: string) => {
+    const code = window.prompt(`¿Compró ${email}? Escribe el código de transacción de Hotmart (empieza con HP). Si no lo tienes, déjalo vacío.`);
+    if (code === null) return;
+    try {
+      const { data, error } = await adminInvoke("manage-checkout-abuse", { body: { action: "mark_purchased", email, transaction: code } });
+      if (error) throw error;
+      const d = data as { already?: boolean } | null;
+      toast({ title: d?.already ? "Ya estaba registrada como compra" : "Marcada como compró", description: email });
+      void load();
+    } catch {
+      toast({ title: "No se pudo marcar", description: "Falta publicar y volver a desplegar manage-checkout-abuse.", variant: "destructive" });
+    }
+  };
+
   const unban = async (ip: string) => {
     if (!confirm(`¿Desbloquear IP ${ip}?`)) return;
     try {
@@ -772,6 +787,17 @@ export default function AdminCheckoutAbuse() {
                         <a href={`mailto:${r.email}`} onClick={(e) => e.stopPropagation()} className="text-xs text-primary hover:underline break-all">{r.email}</a>
                       )}
                       <span className="text-xs text-muted-foreground ml-auto">{new Date(r.last).toLocaleString()}</span>
+                      {r.email && r.status !== "purchased" && (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); void markPurchased(r.email as string); }}
+                          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
+                          title="Ya compró (p. ej. por Hotmart): marcar como compra"
+                          aria-label="Marcar como compró"
+                        >
+                          <BadgeCheck className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); hideDevice(r.ua); }}

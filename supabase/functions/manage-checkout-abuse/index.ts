@@ -113,6 +113,34 @@ Deno.serve(async (req) => {
       return json({ ok: true, deleted: count ?? 0 });
     }
 
+    if (action === "mark_purchased") {
+      // Marca a mano que una persona YA COMPRÓ (por ejemplo por Hotmart cuando su aviso no llegó): deja un pedido pagado en
+      // `order_events`, que es lo que usan este panel, /admin/purchases-status y los recordatorios para saber que ya compró.
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "invalid email" }, 400);
+      const tx = String(body.transaction ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
+      const orderNumber = tx ? `ILR-HM-${tx}` : `ILR-HM-M${Date.now().toString(36).toUpperCase()}`;
+      const { data: already } = await admin.from("order_events").select("id").eq("order_number", orderNumber).eq("event", "payment_paid").limit(1);
+      if (already && already.length) return json({ ok: true, already: true, order_number: orderNumber });
+      const amount = Number(body.amount);
+      const currency = /^[A-Za-z]{3}$/.test(String(body.currency ?? "")) ? String(body.currency).toUpperCase() : null;
+      const { error } = await admin.from("order_events").insert({
+        order_number: orderNumber,
+        customer_email: email,
+        provider: "hotmart",
+        event: "payment_paid",
+        status: "PAID",
+        method: "Hotmart",
+        reference: tx || orderNumber,
+        detail: "Marcada como compra a mano desde Checkout · anti-abuso (el aviso de Hotmart no llegó).",
+        amount: Number.isFinite(amount) && amount > 0 ? amount : null,
+        currency: Number.isFinite(amount) && amount > 0 ? currency : null,
+        metadata: { manual: true, source: "admin_checkout_abuse" },
+      });
+      if (error) throw error;
+      return json({ ok: true, order_number: orderNumber });
+    }
+
     if (action === "unban") {
       if (!body.ip) return json({ error: "missing ip" }, 400);
       const { error } = await admin.from("checkout_ip_bans").delete().eq("ip", body.ip);

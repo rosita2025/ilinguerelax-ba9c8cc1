@@ -1,5 +1,6 @@
 import "../_shared/redactLogs.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { logOrderEvent } from "../_shared/orderEvents.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { extractHotmartUsd } from "../_shared/hotmartUsd.ts";
 
@@ -231,7 +232,7 @@ serve(async (req) => {
     const isRefunded = event.includes("PURCHASE_REFUNDED");
     const isChargeback = event.includes("PURCHASE_CHARGEBACK");
     const isRefused = event.includes("PURCHASE_REFUSED") || event.includes("PURCHASE_REJECTED");
-    const isPending = event.includes("PURCHASE_BILLET_PRINTED") || event.includes("PURCHASE_WAITING_PAYMENT");
+    const isPending = event.includes("PURCHASE_BILLET_PRINTED") || event.includes("PURCHASE_WAITING_PAYMENT") || event.includes("PURCHASE_DELAYED");
     const isCancelled = event.includes("PURCHASE_CANCELED") || event.includes("PURCHASE_EXPIRED");
 
     // Unified status for admin panel
@@ -344,6 +345,32 @@ serve(async (req) => {
       }
     } catch (trackingError) {
       console.error("funnel purchase tracking error:", trackingError);
+    }
+
+    // 1b) También se deja en el historial de pedidos (`order_events`): es lo que usan el panel «Checkout · anti-abuso»,
+    //     /admin/purchases-status y los recordatorios para saber que esa persona YA COMPRÓ (antes una compra de Hotmart
+    //     seguía saliendo como «Abandonó el carrito» y recibía correos de carrito abandonado).
+    try {
+      const safeTx = String(transactionCode).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24);
+      const orderNumber = `ILR-HM-${safeTx || Date.now()}`;
+      const evName = isApproved ? "payment_paid" : isPending ? "payment_pending" : (isRefused || isRefunded || isChargeback || isCancelled) ? "payment_failed" : null;
+      if (evName && buyerEmail) {
+        await logOrderEvent({
+          orderNumber,
+          event: evName,
+          provider: "hotmart",
+          status: isApproved ? "PAID" : mappedStatus.toUpperCase(),
+          method: "Hotmart",
+          reference: String(transactionCode).slice(0, 80),
+          detail: `Hotmart: ${event || mappedStatus}`,
+          customerEmail: buyerEmail,
+          amount: value > 0 ? value : null,
+          currency: "USD",
+          metadata: { productName, country: buyerCountry, hotmartEvent: event },
+        });
+      }
+    } catch (orderLogError) {
+      console.error("hotmart order_events error:", orderLogError);
     }
 
     // 2) Después se avisa a Meta (solo compras aprobadas con importe). Un fallo aquí no pierde la venta.

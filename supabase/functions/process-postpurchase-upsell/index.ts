@@ -23,6 +23,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Un solo correo de upsell por compra: al 3.er día después de la entrega.
 const DAYS = [3] as const;
 const MAX_AGE_MS = 6 * DAY_MS;
+// Invitación a reseña (Trustpilot): UN correo por cliente, entre 7 y 14 días después de la compra.
+const REVIEW_DAY = 7;
+const REVIEW_MAX_AGE_MS = 14 * DAY_MS;
 const GAP_MS = 20 * 60 * 60 * 1000;
 const SITE = "https://www.ilinguerelax.com";
 
@@ -44,7 +47,7 @@ Deno.serve(async (req) => {
 
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const dryRun = new URL(req.url).searchParams.get("dry_run") === "1";
-  const result = { checked: 0, sent: 0, wouldSend: [] as unknown[], skippedFullBundle: 0, skippedNoUpsells: 0, skippedNotDue: 0, errors: 0 };
+  const result = { checked: 0, sent: 0, reviewSent: 0, reviewWouldSend: [] as unknown[], wouldSend: [] as unknown[], skippedFullBundle: 0, skippedNoUpsells: 0, skippedNotDue: 0, errors: 0 };
 
   try {
     // Catálogo: productos activos + upsells configurados por producto.
@@ -73,7 +76,7 @@ Deno.serve(async (req) => {
       return n;
     };
 
-    const since = new Date(Date.now() - MAX_AGE_MS).toISOString();
+    const since = new Date(Date.now() - REVIEW_MAX_AGE_MS).toISOString();
     const { data: sends } = await supabase
       .from("digital_email_sends")
       .select("customer_email, customer_name, skus, status, order_id, created_at, provider")
@@ -129,6 +132,7 @@ Deno.serve(async (req) => {
     for (const [email, info] of byEmail) {
       result.checked++;
       const age = Date.now() - info.at;
+      if (age > MAX_AGE_MS) { result.skippedNotDue++; continue; } // el upsell solo hasta los 6 días (las compras de 7–14 días son para la reseña)
       const day = [...DAYS].reverse().find((d) => age >= d * DAY_MS);
       if (!day) { result.skippedNotDue++; continue; }
 
@@ -188,6 +192,59 @@ Deno.serve(async (req) => {
       await supabase.from("postpurchase_upsell_sends")
         .update({ status: "sent", sent_at: new Date().toISOString() })
         .eq("customer_email", email).eq("source_sku", info.mainSku).eq("day", day);
+    }
+
+    // ── Invitación a reseña en Trustpilot ──
+    // UN correo por cliente (nunca dos), a todos los compradores (Trustpilot exige no elegir solo a los contentos), 7–14 días
+    // después de la compra, sin reembolso (Hotmart `reversed`) y sin otro correo posventa en las últimas 20 h.
+    const reviewByEmail = new Map<string, { name: string | null; orderId: string | null; at: number; sku: string }>();
+    for (const pu of purchases) {
+      if (!pu.email || reviewByEmail.has(pu.email)) continue;
+      const age = Date.now() - pu.at;
+      if (age < REVIEW_DAY * DAY_MS || age > REVIEW_MAX_AGE_MS) continue;
+      const sku = pu.skus.find((k: string) => prodBySku.has(k));
+      if (!sku) continue;
+      reviewByEmail.set(pu.email, { name: pu.name, orderId: pu.orderId, at: pu.at, sku });
+    }
+    for (const [email, info] of reviewByEmail) {
+      const { data: prevAll } = await supabase
+        .from("postpurchase_upsell_sends")
+        .select("day, sent_at")
+        .eq("customer_email", email);
+      if ((prevAll ?? []).some((p: any) => p.day === REVIEW_DAY)) continue; // ya se le invitó (una sola vez por cliente)
+      const lastSent = Math.max(0, ...(prevAll ?? []).map((p: any) => (p.sent_at ? new Date(p.sent_at).getTime() : 0)));
+      if (lastSent && Date.now() - lastSent < GAP_MS) continue;
+
+      const prod = prodBySku.get(info.sku)!;
+      if (dryRun) {
+        result.reviewWouldSend.push({ email, sku: info.sku, lang: prod.lang });
+        continue;
+      }
+      const { error: claimErr } = await supabase.from("postpurchase_upsell_sends").insert({
+        customer_email: email, source_sku: info.sku, offered_skus: [], day: REVIEW_DAY, source_order_id: info.orderId,
+      });
+      if (claimErr) continue;
+      const { error } = await sendInternalEmail({
+        templateName: "review-request",
+        recipientEmail: email,
+        idempotencyKey: `review-request-${email}`,
+        templateData: {
+          customerName: (info.name || "").split(" ")[0] || "",
+          productName: prod.name,
+          lang: prod.lang,
+        },
+      });
+      if (error) {
+        result.errors++;
+        console.error(`[review-request] falló ${email}:`, error.message);
+        await supabase.from("postpurchase_upsell_sends").delete()
+          .eq("customer_email", email).eq("source_sku", info.sku).eq("day", REVIEW_DAY);
+        continue;
+      }
+      result.reviewSent++;
+      await supabase.from("postpurchase_upsell_sends")
+        .update({ status: "sent", sent_at: new Date().toISOString() })
+        .eq("customer_email", email).eq("source_sku", info.sku).eq("day", REVIEW_DAY);
     }
     return json({ ok: true, dryRun, ...result });
   } catch (e) {

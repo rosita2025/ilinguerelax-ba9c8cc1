@@ -324,6 +324,9 @@ Deno.serve(async (req) => {
       adaptive_pricing: { enabled: !forceUsd && !isOxxo },
       currency: targetCurrency,
       customer_email: body.contact.email,
+      // Sin esto Stripe deja al comprador como «invitado» (no aparece en Clientes ni en «Clientes nuevos»). Crea un cliente NUEVO
+      // por compra (nunca reutiliza el de otra persona con el mismo correo, así no se exponen tarjetas guardadas ajenas).
+      customer_creation: "always",
       payment_intent_data: {
         description: productSummary || "iLingue Relax Digital",
         receipt_email: body.contact.email,

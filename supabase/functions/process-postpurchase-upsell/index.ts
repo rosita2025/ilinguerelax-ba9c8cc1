@@ -26,6 +26,8 @@ const MAX_AGE_MS = 6 * DAY_MS;
 // Invitación a reseña (Trustpilot): UN correo por cliente, entre 7 y 14 días después de la compra.
 const REVIEW_DAY = 7;
 const REVIEW_MAX_AGE_MS = 14 * DAY_MS;
+// Las compras ANTERIORES a esta fecha NO reciben este correo: a esas se les invita subiendo la lista a Trustpilot a mano (así nadie recibe dos invitaciones).
+const REVIEW_FROM_MS = Date.parse("2026-12-08T00:00:00Z");
 const GAP_MS = 20 * 60 * 60 * 1000;
 const SITE = "https://www.ilinguerelax.com";
 
@@ -201,7 +203,7 @@ Deno.serve(async (req) => {
     for (const pu of purchases) {
       if (!pu.email || reviewByEmail.has(pu.email)) continue;
       const age = Date.now() - pu.at;
-      if (age < REVIEW_DAY * DAY_MS || age > REVIEW_MAX_AGE_MS) continue;
+      if (age < REVIEW_DAY * DAY_MS || age > REVIEW_MAX_AGE_MS || pu.at < REVIEW_FROM_MS) continue;
       const sku = pu.skus.find((k: string) => prodBySku.has(k));
       if (!sku) continue;
       reviewByEmail.set(pu.email, { name: pu.name, orderId: pu.orderId, at: pu.at, sku });

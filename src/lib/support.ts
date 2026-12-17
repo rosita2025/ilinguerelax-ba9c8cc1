@@ -120,7 +120,16 @@ const PAID: Record<Lang, { intro: (method: string) => string; order: string; pro
  * WhatsApp "ya pagué": para compradores que pagaron (PayPal u otro) y no ven su pedido o su correo.
  * Lleva el número de pedido real, el nombre del producto y el link del checkout que usó el cliente.
  */
-export function buildPaidSupportUrl(opts: { language?: string; orderNumber?: string | null; method?: string; email?: string } = {}): string {
+const NO_EMAIL_INTRO: Record<Lang, string> = {
+  es: "Hola, ya pagué y NO me llegó el correo con mi producto (ya revisé spam / correo no deseado). ¿Me lo envías por aquí?",
+  en: "Hi, I already paid and the email with my product did NOT arrive (I checked spam/junk). Can you send it here?",
+  fr: "Bonjour, j'ai déjà payé et l'e-mail avec mon produit n'est PAS arrivé (j'ai vérifié les spams). Pouvez-vous me l'envoyer ici ?",
+  pt: "Olá, já paguei e o e-mail com meu produto NÃO chegou (já olhei o spam). Pode me enviar por aqui?",
+  it: "Ciao, ho già pagato e l'e-mail con il mio prodotto NON è arrivata (ho controllato lo spam). Puoi inviarmelo qui?",
+};
+
+/** `noEmail`: el comprador pide por WhatsApp su producto porque el correo no llegó (Hotmail/Yahoo/spam). */
+export function buildPaidSupportUrl(opts: { language?: string; orderNumber?: string | null; method?: string; email?: string; noEmail?: boolean } = {}): string {
   const lang = (["es", "en", "fr", "pt", "it"].includes(opts.language ?? "") ? opts.language : "es") as Lang;
   const t = PAID[lang];
   let product = "";
@@ -143,7 +152,7 @@ export function buildPaidSupportUrl(opts: { language?: string; orderNumber?: str
   if (!checkoutLink) {
     try { checkoutLink = `${window.location.origin}/checkouts`; } catch { /* sin ventana */ }
   }
-  const lines = [t.intro(opts.method ?? "")];
+  const lines = [opts.noEmail ? NO_EMAIL_INTRO[lang] : t.intro(opts.method ?? "")];
   lines.push(`${t.order}: #${opts.orderNumber || getOrderRef()}`);
   if (product) lines.push(`${t.product}: ${product.slice(0, 160)}`);
   if (email) lines.push(`${t.email}: ${email}`);

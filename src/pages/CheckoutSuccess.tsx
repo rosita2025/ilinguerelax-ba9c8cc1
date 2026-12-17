@@ -578,6 +578,21 @@ export default function CheckoutSuccess() {
                 También te lo enviamos automáticamente a <strong>{buyer.email}</strong>.
               </span>
             </div>
+            {/* Hotmail / Outlook / Yahoo suelen mandar el correo a spam o no entregarlo: pedirlo por WhatsApp (sin API: abre el chat con el mensaje listo). */}
+            <div className="rounded-lg border border-emerald-500/30 bg-background/60 p-3 space-y-2">
+              <p className="text-xs text-muted-foreground">
+                ¿No te llegó el correo? Con Hotmail, Outlook o Yahoo a veces cae en <strong>Spam / Correo no deseado</strong>. Si no lo ves, te lo enviamos por WhatsApp.
+              </p>
+              <Button asChild size="sm" className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+                <a
+                  href={buildPaidSupportUrl({ language, orderNumber, method: provider === "paypal" ? "PayPal" : "", email: buyer.email, noEmail: true })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle className="w-4 h-4" /> No me llegó · pedirlo por WhatsApp
+                </a>
+              </Button>
+            </div>
           </section>
         )}
 

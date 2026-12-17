@@ -106,6 +106,27 @@ function writePricingCache(sku: string, data: AdminPricing) {
   } catch { /* sin almacenamiento */ }
 }
 
+/**
+ * `index.html` ya pide los datos del producto (`window.__pdyn`) apenas llega el HTML, en paralelo con la
+ * descarga del JS. La primera lectura de cada hook reutiliza esa misma respuesta en vez de pedirla otra vez
+ * cuando React ya arrancó (antes el precio y el botón de comprar esperaban esa segunda consulta, ~1–2 s más).
+ * Solo vale durante los primeros segundos de la carga; después se consulta como siempre.
+ */
+const EARLY_MAX_AGE_MS = 20000;
+function earlyCatalogRow(sku: string): Promise<unknown> | null {
+  try {
+    const e = (window as unknown as { __pdyn?: { sku: string; p: Promise<unknown> } }).__pdyn;
+    if (!e || e.sku !== sku || typeof e.p?.then !== "function") return null;
+    if (typeof performance !== "undefined" && performance.now() > EARLY_MAX_AGE_MS) return null;
+    return e.p;
+  } catch {
+    return null;
+  }
+}
+
+/** Reintentos si la consulta falla o no llega (red lenta): sin precio el botón de comprar queda apagado. */
+const RETRY_DELAYS_MS = [1500, 4000, 9000];
+
 export function useAdminPricing(sku: string): AdminPricing {
   const [state, setState] = useState<AdminPricing>(() => (sku ? readPricingCache(sku) : null) ?? INITIAL);
 
@@ -115,6 +136,9 @@ export function useAdminPricing(sku: string): AdminPricing {
       return;
     }
     let cancelled = false;
+    let firstLoad = true;
+    let attempt = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const fetchOne = async () => {
       setState((s) => ({ ...s, loaded: s.loaded, missing: false }));
@@ -141,7 +165,13 @@ export function useAdminPricing(sku: string): AdminPricing {
         gallery_metadata: Record<string, any> | null;
         learner_language: string | null;
       } | null = null;
-      try {
+      const early = firstLoad ? earlyCatalogRow(sku) : null;
+      firstLoad = false;
+      if (early) {
+        try { data = (await early) as typeof data; } catch { data = null; }
+        if (cancelled) return;
+      }
+      if (!data) try {
         const result = await supabase
           .from("digital_products")
           .select("price_usd, price_usd_latam, price_usd_tienda, local_prices, compare_at_price_usd, compare_at_price_usd_latam, compare_at_price_usd_tienda, compare_at_price_pen, name, description, hotmart_url, store_enabled, cover_image_url, active, rating, review_count, local_usd_prices, local_compare_at_prices, gallery_images, gallery_metadata, learner_language")
@@ -154,9 +184,12 @@ export function useAdminPricing(sku: string): AdminPricing {
       }
       if (cancelled) return;
       if (!data) {
-        setState({ ...INITIAL, loaded: true, missing: true });
+        setState((s) => (s.loaded && !s.missing ? s : { ...INITIAL, loaded: true, missing: true }));
+        const delay = RETRY_DELAYS_MS[attempt++];
+        if (delay != null) retryTimer = setTimeout(() => { retryTimer = null; if (!cancelled) void fetchOne(); }, delay);
         return;
       }
+      attempt = 0;
       const global = data.price_usd != null ? Number(data.price_usd) : null;
       const latam = data.price_usd_latam != null ? Number(data.price_usd_latam) : global;
       const tienda = (data as any).price_usd_tienda != null && Number((data as any).price_usd_tienda) > 0
@@ -207,6 +240,7 @@ export function useAdminPricing(sku: string): AdminPricing {
 
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
       unsubscribeLocal();
     };
   }, [sku]);

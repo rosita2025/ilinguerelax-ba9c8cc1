@@ -3150,14 +3150,14 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         <div className="mb-3 px-3 py-2.5 rounded-lg border border-primary/30 bg-primary/5">
           <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-100 text-center">
             {earlyMethod
-              ? (language === "en" ? "✅ Great choice. Complete your name and email above and we continue with it."
-                : language === "pt" ? "✅ Ótima escolha. Complete seu nome e e-mail acima e continuamos com ela."
-                : language === "fr" ? "✅ Bon choix. Complétez votre nom et e-mail ci-dessus et on continue avec celui-ci."
-                : "✅ Buena elección. Completa tu nombre y correo arriba y seguimos con ese método.")
-              : (language === "en" ? "👇 Choose how to pay. We only need your name and email to continue."
-                : language === "pt" ? "👇 Escolha como pagar. Só precisamos do seu nome e e-mail para continuar."
-                : language === "fr" ? "👇 Choisissez comment payer. Il nous faut seulement votre nom et e-mail pour continuer."
-                : "👇 Elige cómo pagar. Solo necesitamos tu nombre y correo para continuar.")}
+              ? (language === "en" ? "✅ Great choice. Complete your name, email and WhatsApp above and we continue with it."
+                : language === "pt" ? "✅ Ótima escolha. Complete seu nome, e-mail e WhatsApp acima e continuamos com ela."
+                : language === "fr" ? "✅ Bon choix. Complétez votre nom, e-mail et WhatsApp ci-dessus et on continue avec celui-ci."
+                : "✅ Buena elección. Completa tu nombre, correo y WhatsApp arriba y seguimos con ese método.")
+              : (language === "en" ? "👇 Choose how to pay. We only need your name, email and WhatsApp to continue."
+                : language === "pt" ? "👇 Escolha como pagar. Só precisamos do seu nome, e-mail e WhatsApp para continuar."
+                : language === "fr" ? "👇 Choisissez comment payer. Il nous faut seulement votre nom, e-mail et WhatsApp pour continuer."
+                : "👇 Elige cómo pagar. Solo necesitamos tu nombre, correo y WhatsApp para continuar.")}
           </p>
         </div>
       )}

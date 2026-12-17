@@ -52,8 +52,9 @@ export const ProductGallerySlider = ({ cover, extras, coverThumb, warm = false }
         >
           <div className="w-full shrink-0 snap-center bg-white" aria-label={`Imagen 1 de ${total}`}>{cover}</div>
           {extras.map((x, i) => (
-            <div key={x.src} className="w-full shrink-0 snap-center aspect-[4/5] bg-card" aria-label={`Imagen ${i + 2} de ${total}`}>
-              {active ? <img src={x.src} srcSet={x.srcSet} sizes={x.sizes} alt={x.alt} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain" /> : null}
+            <div key={x.src} className="relative w-full shrink-0 snap-center bg-card" aria-label={`Imagen ${i + 2} de ${total}`}>
+              {/* El alto lo fija SOLO la portada: la imagen va absoluta para que una página más alta no deje una franja blanca bajo la portada. */}
+              {active ? <img src={x.src} srcSet={x.srcSet} sizes={x.sizes} alt={x.alt} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-contain" /> : null}
             </div>
           ))}
         </div>

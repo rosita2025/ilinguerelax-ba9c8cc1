@@ -51,6 +51,8 @@ interface StickyBuyBarProps {
   /** Short high-conversion testimonials to rotate. */
   testimonials?: string[];
   goesToInternalCheckout?: boolean;
+  /** Barra baja en celular/tableta: sin el nombre del producto ni la tira de logos de pago (ya salen en la página). */
+  compactMobile?: boolean;
 }
 
 const StickyBuyBarBase = ({
@@ -84,6 +86,7 @@ const StickyBuyBarBase = ({
   localUsdPrices,
   testimonials,
   goesToInternalCheckout: forceInternal = false,
+  compactMobile = false,
 }: StickyBuyBarProps & { sku?: string }) => {
   const tr = (en: string, es: string, it: string) => (lang === "it" ? it : lang === "en" ? en : es);
   const [currentTestimonialIndex, setCurrentTestimonialIndex] = useState(0);
@@ -371,7 +374,7 @@ const StickyBuyBarBase = ({
         {/* Mobile & Tablet: Vertical Stack Layout */}
         <div className="flex lg:hidden flex-col gap-1.5">
           {/* Product name (mobile) */}
-          {productName && (
+          {productName && !compactMobile && (
             <p className="text-xs font-semibold text-foreground leading-tight line-clamp-2">
               {productName}
             </p>
@@ -487,7 +490,7 @@ const StickyBuyBarBase = ({
                   </>
                 )}
               </Button>
-              {!disabled && <PaymentBadgesStrip className="justify-center flex-nowrap overflow-hidden" />}
+              {!disabled && !compactMobile && <PaymentBadgesStrip className="justify-center flex-nowrap overflow-hidden" />}
               {/* Mobile trust microcopy */}
               {!disabled && !secondaryCtaText && (
                 <div className={`flex items-center justify-center text-[10px] text-muted-foreground ${productKind === "course" ? "flex-wrap gap-x-3 gap-y-1" : "gap-3"}`}>

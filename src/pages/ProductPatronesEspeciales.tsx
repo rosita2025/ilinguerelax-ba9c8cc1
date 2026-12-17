@@ -867,6 +867,7 @@ const PatronesContent = () => {
       <StickyBuyBar
         sku={ADMIN_SKU}
         goesToInternalCheckout={true}
+        compactMobile
         price={priceLabel}
         originalPrice={originalLabel}
         currencyCode={displayCurrency}

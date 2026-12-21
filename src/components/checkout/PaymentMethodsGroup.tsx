@@ -156,6 +156,11 @@ function LinkBadge() {
 }
 
 // Texto por idioma (es por defecto).
+/** Países donde NO se ofrece Hotmart (a pedido de la dueña, 22-dic: Perú; el comprador paga con la tienda). */
+const HOTMART_HIDDEN_COUNTRIES = new Set(["PE"]);
+/** Impuesto que Hotmart YA incluye en su total, verificado en su checkout: MX 16 % de IVA ($44,64 de $323,64) y CL 19 % ($2.667 de $16.706). */
+const HOTMART_TAX_PCT: Record<string, number> = { MX: 16, CL: 19 };
+
 const pick = (language: string, es: string, en: string, fr: string, it: string, pt: string) =>
   language === "en" ? en : language === "fr" ? fr : language === "it" ? it : language === "pt" ? pt : es;
 
@@ -2327,7 +2332,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
   const hotmartResolvedUrl = hotmartCfg.urlsByCountry[country] || hotmartCfg.fallbackUrl || null;
   // Hotmart se ofrece SOLO en Latinoamérica (no en España, EE. UU. ni el resto), con enlace cargado en el producto y sin que el admin
   // haya excluido ese país (`hotmart_excluded_countries`). Sin interruptor de método: es una opción adicional.
-  const hotmartAvailable = LATAM_COUNTRIES.has(country) && !!hotmartResolvedUrl && !hotmartCfg.excluded.includes(country);
+  const hotmartAvailable = LATAM_COUNTRIES.has(country) && !HOTMART_HIDDEN_COUNTRIES.has(country) && !!hotmartResolvedUrl && !hotmartCfg.excluded.includes(country);
   const hotmartResolvedPrice = hotmartCfg.pricesByCountry[country] || null;
   // Si el precio configurado está en USD, conviértelo a la moneda local del país (igual que el resto del checkout).
   const hotmartUsdForLocal = hotmartResolvedPrice && hotmartResolvedPrice.currency === "USD"
@@ -4136,16 +4141,36 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
             </DialogTitle>
             <DialogDescription asChild>
               <div className="space-y-2 text-base text-neutral-700 dark:text-neutral-300">
-                {country === "MX" ? (
+                {HOTMART_TAX_PCT[country] ? (
                   <>
                     <p className="font-semibold text-neutral-900 dark:text-neutral-100">
-                      {pick(language, "Hotmart suma 16 % de IVA.", "Hotmart adds 16% VAT.", "Hotmart ajoute 16 % de TVA.", "Hotmart aggiunge il 16% di IVA.", "A Hotmart soma 16% de IVA.")}
+                      {pick(
+                        language,
+                        `Hotmart suma ${HOTMART_TAX_PCT[country]} % de IVA.`,
+                        `Hotmart adds ${HOTMART_TAX_PCT[country]}% VAT.`,
+                        `Hotmart ajoute ${HOTMART_TAX_PCT[country]} % de TVA.`,
+                        `Hotmart aggiunge il ${HOTMART_TAX_PCT[country]}% di IVA.`,
+                        `A Hotmart soma ${HOTMART_TAX_PCT[country]}% de IVA.`,
+                      )}
                     </p>
                     <p>
                       {pick(language, "Su total sale más alto.", "Its total is higher.", "Son total est plus élevé.", "Il totale è più alto.", "O total sai mais alto.")}
                     </p>
-                    <p className="font-semibold text-emerald-700 dark:text-emerald-400">
-                      {pick(language, `Aquí pagas ${finalPriceLabel}, sin impuestos extra.`, `Here you pay ${finalPriceLabel}, no extra taxes.`, `Ici tu paies ${finalPriceLabel}, sans taxes en plus.`, `Qui paghi ${finalPriceLabel}, senza imposte extra.`, `Aqui você paga ${finalPriceLabel}, sem impostos extras.`)}
+                  </>
+                ) : country === "AR" ? (
+                  <>
+                    <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+                      {pick(
+                        language,
+                        "Mercado Pago suma impuestos locales (IVA e IIBB): entre 20 % y 24 % extra.",
+                        "Mercado Pago adds local taxes (VAT and IIBB): 20% to 24% extra.",
+                        "Mercado Pago ajoute des taxes locales (TVA et IIBB) : 20 % à 24 % en plus.",
+                        "Mercado Pago aggiunge imposte locali (IVA e IIBB): dal 20% al 24% in più.",
+                        "O Mercado Pago soma impostos locais (IVA e IIBB): de 20% a 24% a mais.",
+                      )}
+                    </p>
+                    <p>
+                      {pick(language, "El total lo confirma Mercado Pago.", "Mercado Pago confirms the total.", "Mercado Pago confirme le total.", "Il totale lo conferma Mercado Pago.", "O total é confirmado pelo Mercado Pago.")}
                     </p>
                   </>
                 ) : (
@@ -4156,11 +4181,13 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                     <p>
                       {pick(language, "El total puede ser más alto.", "The total may be higher.", "Le total peut être plus élevé.", "Il totale può essere più alto.", "O total pode ser maior.")}
                     </p>
-                    <p className="font-semibold text-emerald-700 dark:text-emerald-400">
-                      {pick(language, "Aquí no hay impuestos extra.", "Here there are no extra taxes.", "Ici il n'y a pas de taxes en plus.", "Qui non ci sono imposte extra.", "Aqui não há impostos extras.")}
-                    </p>
                   </>
                 )}
+                <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                  {finalPriceLabel && finalPriceLabel !== "..."
+                    ? pick(language, `Aquí pagas ${finalPriceLabel}, sin impuestos extra.`, `Here you pay ${finalPriceLabel}, no extra taxes.`, `Ici tu paies ${finalPriceLabel}, sans taxes en plus.`, `Qui paghi ${finalPriceLabel}, senza imposte extra.`, `Aqui você paga ${finalPriceLabel}, sem impostos extras.`)
+                    : pick(language, "Aquí no hay impuestos extra.", "Here there are no extra taxes.", "Ici il n'y a pas de taxes en plus.", "Qui non ci sono imposte extra.", "Aqui não há impostos extras.")}
+                </p>
                 {splitOffers(items, parentSku).extras.length > 0 && (
                   <p className="text-xs text-amber-800 dark:text-amber-300">
                     {pick(
@@ -4185,7 +4212,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                 handleSelect("card");
               }}
             >
-              {pick(language, "Pagar en la tienda", "Pay in the store", "Payer dans la boutique", "Paga nel negozio", "Pagar na loja")}
+              {pick(language, "Pagar aquí (sin impuestos)", "Pay here (no taxes)", "Payer ici (sans taxes)", "Paga qui (senza imposte)", "Pagar aqui (sem impostos)")}
             </Button>
             <Button
               type="button"
@@ -4196,7 +4223,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
                 void redirectToHotmart();
               }}
             >
-              {pick(language, "Seguir con Hotmart", "Continue with Hotmart", "Continuer avec Hotmart", "Continua con Hotmart", "Continuar com a Hotmart")}
+              {pick(language, "Ir a Hotmart (con impuestos)", "Go to Hotmart (with taxes)", "Aller sur Hotmart (avec taxes)", "Vai su Hotmart (con imposte)", "Ir para a Hotmart (com impostos)")}
             </Button>
           </DialogFooter>
         </DialogContent>

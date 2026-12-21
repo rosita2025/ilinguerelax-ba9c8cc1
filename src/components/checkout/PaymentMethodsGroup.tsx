@@ -4132,55 +4132,71 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         <DialogContent className="max-w-sm sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {pick(language, "Importante: impuestos adicionales", "Important: taxes are extra", "Important : taxes en supplément", "Importante: imposte aggiuntive", "Importante: impostos adicionais")}
+              {pick(language, "Pagar con Hotmart", "Pay with Hotmart", "Payer avec Hotmart", "Paga con Hotmart", "Pagar com a Hotmart")}
             </DialogTitle>
             <DialogDescription asChild>
-              <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-300">
-                <p>
-                  {pick(
-                    language,
-                    "El precio de Hotmart NO incluye impuestos. Hotmart suma el impuesto de tu país al momento de pagar, así que el total puede ser mayor.",
-                    "The Hotmart price does NOT include taxes. Hotmart adds your country's tax at checkout, so the total may be higher.",
-                    "Le prix Hotmart n'inclut PAS les taxes. Hotmart ajoute la taxe de ton pays au paiement, donc le total peut être plus élevé.",
-                    "Il prezzo di Hotmart NON include le imposte. Hotmart aggiunge l'imposta del tuo paese al pagamento, quindi il totale può essere più alto.",
-                    "O preço da Hotmart NÃO inclui impostos. A Hotmart soma o imposto do seu país na hora de pagar, então o total pode ser maior.",
-                  )}
-                </p>
-                <p className="font-semibold text-neutral-900 dark:text-neutral-100">
-                  {pick(
-                    language,
-                    "Nuestra tienda no cobra impuestos: si prefieres, paga aquí con otro método.",
-                    "Our store charges no taxes: if you prefer, pay here with another method.",
-                    "Notre boutique ne facture pas de taxes : si tu préfères, paie ici avec un autre moyen.",
-                    "Il nostro negozio non applica imposte: se preferisci, paga qui con un altro metodo.",
-                    "Nossa loja não cobra impostos: se preferir, pague aqui com outro método.",
-                  )}
-                </p>
+              <div className="space-y-2 text-base text-neutral-700 dark:text-neutral-300">
+                {country === "MX" ? (
+                  <>
+                    <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+                      {pick(language, "Hotmart suma 16 % de IVA.", "Hotmart adds 16% VAT.", "Hotmart ajoute 16 % de TVA.", "Hotmart aggiunge il 16% di IVA.", "A Hotmart soma 16% de IVA.")}
+                    </p>
+                    <p>
+                      {pick(language, "Su total sale más alto.", "Its total is higher.", "Son total est plus élevé.", "Il totale è più alto.", "O total sai mais alto.")}
+                    </p>
+                    <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {pick(language, `Aquí pagas ${finalPriceLabel}, sin impuestos extra.`, `Here you pay ${finalPriceLabel}, no extra taxes.`, `Ici tu paies ${finalPriceLabel}, sans taxes en plus.`, `Qui paghi ${finalPriceLabel}, senza imposte extra.`, `Aqui você paga ${finalPriceLabel}, sem impostos extras.`)}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+                      {pick(language, "Hotmart suma los impuestos de tu país.", "Hotmart adds your country's taxes.", "Hotmart ajoute les taxes de ton pays.", "Hotmart aggiunge le imposte del tuo paese.", "A Hotmart soma os impostos do seu país.")}
+                    </p>
+                    <p>
+                      {pick(language, "El total puede ser más alto.", "The total may be higher.", "Le total peut être plus élevé.", "Il totale può essere più alto.", "O total pode ser maior.")}
+                    </p>
+                    <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {pick(language, "Aquí no hay impuestos extra.", "Here there are no extra taxes.", "Ici il n'y a pas de taxes en plus.", "Qui non ci sono imposte extra.", "Aqui não há impostos extras.")}
+                    </p>
+                  </>
+                )}
                 {splitOffers(items, parentSku).extras.length > 0 && (
                   <p className="text-xs text-amber-800 dark:text-amber-300">
                     {pick(
                       language,
-                      "Hotmart cobra solo el producto principal: las ofertas que agregaste no se incluyen allí.",
-                      "Hotmart charges only the main product: the offers you added are not included there.",
-                      "Hotmart ne facture que le produit principal : les offres ajoutées n'y sont pas incluses.",
-                      "Hotmart addebita solo il prodotto principale: le offerte aggiunte non sono incluse.",
-                      "A Hotmart cobra só o produto principal: as ofertas adicionadas não estão incluídas.",
+                      "Hotmart cobra solo el producto principal, sin las ofertas que agregaste.",
+                      "Hotmart charges only the main product, without the offers you added.",
+                      "Hotmart ne facture que le produit principal, sans les offres ajoutées.",
+                      "Hotmart addebita solo il prodotto principale, senza le offerte aggiunte.",
+                      "A Hotmart cobra só o produto principal, sem as ofertas adicionadas.",
                     )}
                   </p>
                 )}
               </div>
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="!flex-col gap-2 sm:space-x-0">
             <Button
               type="button"
+              className="w-full"
+              onClick={() => {
+                setHotmartNoticeOpen(false);
+                handleSelect("card");
+              }}
+            >
+              {pick(language, "Pagar en la tienda", "Pay in the store", "Payer dans la boutique", "Paga nel negozio", "Pagar na loja")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               className="w-full"
               onClick={() => {
                 setHotmartNoticeOpen(false);
                 void redirectToHotmart();
               }}
             >
-              OK
+              {pick(language, "Seguir con Hotmart", "Continue with Hotmart", "Continuer avec Hotmart", "Continua con Hotmart", "Continuar com a Hotmart")}
             </Button>
           </DialogFooter>
         </DialogContent>

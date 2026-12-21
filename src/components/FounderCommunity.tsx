@@ -6,6 +6,11 @@ const INSTAGRAM_URL = "https://www.instagram.com/ilinguerelax/";
 const FACEBOOK_URL = "https://www.facebook.com/ilinguerelax";
 const GOOGLE_URL = "https://www.google.com/search?q=iLingue+Relax";
 /** Capturas REALES de lo que Google muestra sobre iLingue Relax (resumen con IA, dónde consultar o comprar, fuentes). Sin editar; 434 px, ≈ 16–40 KB c/u. */
+/** Comentarios REALES en publicaciones de la página de Facebook (con permiso de la dueña): se tapó SOLO la foto y el apellido; nada más se edita. WebP de ≈ 11 KB c/u. */
+const POST_COMMENTS = [
+  { src: "/img/comunidad/comentario-1.webp", w: 339, h: 268, kind: "customer" as const, alt: "Comentario de Rosa en una publicación de iLingue Relax en Facebook: «ya te compré el material, es buenísimo, me ayudó bastante y muy sencillo. ¡Muchas gracias!»" },
+  { src: "/img/comunidad/comentario-2.webp", w: 351, h: 215, kind: "follower" as const, alt: "Comentario de Cesar en una publicación de iLingue Relax en Facebook: «Me interesa la pronunciación…»" },
+];
 const GOOGLE_SHOTS = ["/img/comunidad/google-1.webp", "/img/comunidad/google-2.webp", "/img/comunidad/google-3.webp"];
 /** Cifras REALES de las capturas de las cuentas (Facebook 7,4 mil; Instagram 1.818), redondeadas hacia abajo. Actualizar cuando crezcan. */
 const FACEBOOK_FOLLOWERS = 7400;
@@ -19,6 +24,7 @@ const TXT: Record<Lang, {
   badgeFollowers: string; badgeEng: string; badgeEngSub: string; pillHearing: string; pillMkt: string; pillSales: string;
   commKicker: string; commBefore: string; commAfter: string; commText: string; igAlt: string; fbAlt: string;
   gTitle: string; gAlt: string; gSwipe: string;
+  postsTitle: string; postsCustomer: string; postsFollower: string;
 }> = {
   es: {
     kicker: "Conoce a Crady", hello: "¡Hola! Soy Crady,", behind: "detrás de iLingue Relax.",
@@ -30,7 +36,7 @@ const TXT: Record<Lang, {
     badgeFollowers: "seguidores", badgeEng: "Ing. Civil", badgeEngSub: "carrera de base", pillHearing: "Discapacidad auditiva", pillMkt: "10 años en marketing", pillSales: "+2.000 personas en un año",
     commKicker: "Comunidad", commBefore: "Más de", commAfter: "seguidores en Facebook e Instagram", commText: "Mira cómo es la comunidad de iLingue Relax y encuéntranos también en Google.",
     igAlt: "Perfil de Instagram de iLingue Relax (@ilinguerelax)", fbAlt: "Página de Facebook de iLingue Relax: 7,4 mil seguidores",
-    gTitle: "Búscanos en Google", gAlt: "Lo que muestra Google sobre iLingue Relax: marca educativa de aprendizaje de idiomas, catálogo y dónde consultar o comprar", gSwipe: "desliza",
+    gTitle: "Búscanos en Google", gAlt: "Lo que muestra Google sobre iLingue Relax: marca educativa de aprendizaje de idiomas, catálogo y dónde consultar o comprar", gSwipe: "desliza", postsTitle: "Lo que comentan en nuestras publicaciones", postsCustomer: "Comentario de una clienta en Facebook", postsFollower: "Comentario de un seguidor en Facebook",
   },
   en: {
     kicker: "Meet Crady", hello: "Hi! I'm Crady,", behind: "the person behind iLingue Relax.",
@@ -42,7 +48,7 @@ const TXT: Record<Lang, {
     badgeFollowers: "followers", badgeEng: "Civil Eng.", badgeEngSub: "base degree", pillHearing: "Hearing disability", pillMkt: "10 years in marketing", pillSales: "2,000+ people in one year",
     commKicker: "Community", commBefore: "Over", commAfter: "followers on Facebook and Instagram", commText: "See what the iLingue Relax community looks like and find us on Google too.",
     igAlt: "iLingue Relax Instagram profile (@ilinguerelax)", fbAlt: "iLingue Relax Facebook page: 7.4K followers",
-    gTitle: "Find us on Google", gAlt: "What Google shows about iLingue Relax: language-learning education brand, catalog and where to read or buy", gSwipe: "swipe",
+    gTitle: "Find us on Google", gAlt: "What Google shows about iLingue Relax: language-learning education brand, catalog and where to read or buy", gSwipe: "swipe", postsTitle: "What people say on our posts", postsCustomer: "A customer’s comment on Facebook", postsFollower: "A follower’s comment on Facebook",
   },
   fr: {
     kicker: "Faites connaissance avec Crady", hello: "Bonjour ! Je suis Crady,", behind: "la personne derrière iLingue Relax.",
@@ -54,7 +60,7 @@ const TXT: Record<Lang, {
     badgeFollowers: "abonnés", badgeEng: "Ing. civil", badgeEngSub: "formation de base", pillHearing: "Handicap auditif", pillMkt: "10 ans en marketing", pillSales: "2 000+ personnes en un an",
     commKicker: "Communauté", commBefore: "Plus de", commAfter: "abonnés sur Facebook et Instagram", commText: "Découvrez la communauté iLingue Relax et retrouvez-nous aussi sur Google.",
     igAlt: "Profil Instagram d'iLingue Relax (@ilinguerelax)", fbAlt: "Page Facebook d'iLingue Relax : 7,4 k abonnés",
-    gTitle: "Trouvez-nous sur Google", gAlt: "Fiche de la marque iLingue Relax sur Google : site web et description", gSwipe: "glissez",
+    gTitle: "Trouvez-nous sur Google", gAlt: "Fiche de la marque iLingue Relax sur Google : site web et description", gSwipe: "glissez", postsTitle: "Ce que l’on commente sur nos publications", postsCustomer: "Commentaire d’une cliente sur Facebook", postsFollower: "Commentaire d’un abonné sur Facebook",
   },
   it: {
     kicker: "Conosci Crady", hello: "Ciao! Sono Crady,", behind: "la persona dietro iLingue Relax.",
@@ -66,7 +72,7 @@ const TXT: Record<Lang, {
     badgeFollowers: "follower", badgeEng: "Ing. Civile", badgeEngSub: "laurea di base", pillHearing: "Disabilità uditiva", pillMkt: "10 anni nel marketing", pillSales: "2.000+ persone in un anno",
     commKicker: "Comunità", commBefore: "Più di", commAfter: "follower su Facebook e Instagram", commText: "Scopri la comunità di iLingue Relax e trovaci anche su Google.",
     igAlt: "Profilo Instagram di iLingue Relax (@ilinguerelax)", fbAlt: "Pagina Facebook di iLingue Relax: 7,4 mila follower",
-    gTitle: "Trovaci su Google", gAlt: "Scheda del marchio iLingue Relax su Google: sito web e descrizione", gSwipe: "scorri",
+    gTitle: "Trovaci su Google", gAlt: "Scheda del marchio iLingue Relax su Google: sito web e descrizione", gSwipe: "scorri", postsTitle: "Cosa commentano sui nostri post", postsCustomer: "Commento di una cliente su Facebook", postsFollower: "Commento di un follower su Facebook",
   },
   pt: {
     kicker: "Conheça o Crady", hello: "Olá! Eu sou o Crady,", behind: "a pessoa por trás da iLingue Relax.",
@@ -78,7 +84,7 @@ const TXT: Record<Lang, {
     badgeFollowers: "seguidores", badgeEng: "Eng. Civil", badgeEngSub: "formação de base", pillHearing: "Deficiência auditiva", pillMkt: "10 anos em marketing", pillSales: "+2.000 pessoas em um ano",
     commKicker: "Comunidade", commBefore: "Mais de", commAfter: "seguidores no Facebook e Instagram", commText: "Veja como é a comunidade iLingue Relax e encontre-nos também no Google.",
     igAlt: "Perfil do Instagram da iLingue Relax (@ilinguerelax)", fbAlt: "Página do Facebook da iLingue Relax: 7,4 mil seguidores",
-    gTitle: "Encontre-nos no Google", gAlt: "Painel da marca iLingue Relax no Google: site e descrição", gSwipe: "deslize",
+    gTitle: "Encontre-nos no Google", gAlt: "Painel da marca iLingue Relax no Google: site e descrição", gSwipe: "deslize", postsTitle: "O que comentam nas nossas publicações", postsCustomer: "Comentário de uma cliente no Facebook", postsFollower: "Comentário de um seguidor no Facebook",
   },
 };
 
@@ -213,6 +219,19 @@ export const FounderCommunity = ({ className = "", lang: forcedLang }: { classNa
                 <span className="text-sm font-bold text-primary">{it.label}</span>
               </div>
             ))}
+          </div>
+
+          {/* Comentarios reales de las publicaciones (carga perezosa: nada se descarga al abrir la página) */}
+          <div className="mx-auto mt-10 max-w-3xl">
+            <h3 className="text-lg font-extrabold text-foreground md:text-2xl">{t.postsTitle}</h3>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2">
+              {POST_COMMENTS.map((c) => (
+                <a key={c.src} href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="mx-auto block w-full max-w-[340px] rounded-2xl bg-white p-2 shadow-md ring-1 ring-primary/15 transition hover:ring-primary/30">
+                  <img src={c.src} alt={c.alt} loading="lazy" decoding="async" width={c.w} height={c.h} className="h-auto w-full rounded-xl" />
+                  <span className="mt-2 block text-xs font-bold text-primary">{c.kind === "customer" ? t.postsCustomer : t.postsFollower}</span>
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </section>

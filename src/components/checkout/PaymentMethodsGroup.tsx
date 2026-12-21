@@ -156,6 +156,11 @@ function LinkBadge() {
 }
 
 // Texto por idioma (es por defecto).
+/** Países donde NO se ofrece Hotmart (a pedido de la dueña, 22-dic: Perú; el comprador paga con la tienda). */
+const HOTMART_HIDDEN_COUNTRIES = new Set(["PE"]);
+/** Impuesto que Hotmart YA incluye en su total, verificado en su checkout: MX 16 % de IVA ($44,64 de $323,64) y CL 19 % ($2.667 de $16.706). */
+const HOTMART_TAX_PCT: Record<string, number> = { MX: 16, CL: 19 };
+
 const pick = (language: string, es: string, en: string, fr: string, it: string, pt: string) =>
   language === "en" ? en : language === "fr" ? fr : language === "it" ? it : language === "pt" ? pt : es;
 
@@ -2327,7 +2332,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
   const hotmartResolvedUrl = hotmartCfg.urlsByCountry[country] || hotmartCfg.fallbackUrl || null;
   // Hotmart se ofrece SOLO en Latinoamérica (no en España, EE. UU. ni el resto), con enlace cargado en el producto y sin que el admin
   // haya excluido ese país (`hotmart_excluded_countries`). Sin interruptor de método: es una opción adicional.
-  const hotmartAvailable = LATAM_COUNTRIES.has(country) && !!hotmartResolvedUrl && !hotmartCfg.excluded.includes(country);
+  const hotmartAvailable = LATAM_COUNTRIES.has(country) && !HOTMART_HIDDEN_COUNTRIES.has(country) && !!hotmartResolvedUrl && !hotmartCfg.excluded.includes(country);
   const hotmartResolvedPrice = hotmartCfg.pricesByCountry[country] || null;
   // Si el precio configurado está en USD, conviértelo a la moneda local del país (igual que el resto del checkout).
   const hotmartUsdForLocal = hotmartResolvedPrice && hotmartResolvedPrice.currency === "USD"
@@ -4132,55 +4137,93 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         <DialogContent className="max-w-sm sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {pick(language, "Importante: impuestos adicionales", "Important: taxes are extra", "Important : taxes en supplément", "Importante: imposte aggiuntive", "Importante: impostos adicionais")}
+              {pick(language, "Pagar con Hotmart", "Pay with Hotmart", "Payer avec Hotmart", "Paga con Hotmart", "Pagar com a Hotmart")}
             </DialogTitle>
             <DialogDescription asChild>
-              <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-300">
-                <p>
-                  {pick(
-                    language,
-                    "El precio de Hotmart NO incluye impuestos. Hotmart suma el impuesto de tu país al momento de pagar, así que el total puede ser mayor.",
-                    "The Hotmart price does NOT include taxes. Hotmart adds your country's tax at checkout, so the total may be higher.",
-                    "Le prix Hotmart n'inclut PAS les taxes. Hotmart ajoute la taxe de ton pays au paiement, donc le total peut être plus élevé.",
-                    "Il prezzo di Hotmart NON include le imposte. Hotmart aggiunge l'imposta del tuo paese al pagamento, quindi il totale può essere più alto.",
-                    "O preço da Hotmart NÃO inclui impostos. A Hotmart soma o imposto do seu país na hora de pagar, então o total pode ser maior.",
-                  )}
-                </p>
-                <p className="font-semibold text-neutral-900 dark:text-neutral-100">
-                  {pick(
-                    language,
-                    "Nuestra tienda no cobra impuestos: si prefieres, paga aquí con otro método.",
-                    "Our store charges no taxes: if you prefer, pay here with another method.",
-                    "Notre boutique ne facture pas de taxes : si tu préfères, paie ici avec un autre moyen.",
-                    "Il nostro negozio non applica imposte: se preferisci, paga qui con un altro metodo.",
-                    "Nossa loja não cobra impostos: se preferir, pague aqui com outro método.",
-                  )}
+              <div className="space-y-2 text-base text-neutral-700 dark:text-neutral-300">
+                {HOTMART_TAX_PCT[country] ? (
+                  <>
+                    <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+                      {pick(
+                        language,
+                        `Hotmart suma ${HOTMART_TAX_PCT[country]} % de IVA.`,
+                        `Hotmart adds ${HOTMART_TAX_PCT[country]}% VAT.`,
+                        `Hotmart ajoute ${HOTMART_TAX_PCT[country]} % de TVA.`,
+                        `Hotmart aggiunge il ${HOTMART_TAX_PCT[country]}% di IVA.`,
+                        `A Hotmart soma ${HOTMART_TAX_PCT[country]}% de IVA.`,
+                      )}
+                    </p>
+                    <p>
+                      {pick(language, "Su total sale más alto.", "Its total is higher.", "Son total est plus élevé.", "Il totale è più alto.", "O total sai mais alto.")}
+                    </p>
+                  </>
+                ) : country === "AR" ? (
+                  <>
+                    <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+                      {pick(
+                        language,
+                        "Mercado Pago suma impuestos locales (IVA e IIBB): entre 20 % y 24 % extra.",
+                        "Mercado Pago adds local taxes (VAT and IIBB): 20% to 24% extra.",
+                        "Mercado Pago ajoute des taxes locales (TVA et IIBB) : 20 % à 24 % en plus.",
+                        "Mercado Pago aggiunge imposte locali (IVA e IIBB): dal 20% al 24% in più.",
+                        "O Mercado Pago soma impostos locais (IVA e IIBB): de 20% a 24% a mais.",
+                      )}
+                    </p>
+                    <p>
+                      {pick(language, "El total lo confirma Mercado Pago.", "Mercado Pago confirms the total.", "Mercado Pago confirme le total.", "Il totale lo conferma Mercado Pago.", "O total é confirmado pelo Mercado Pago.")}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold text-neutral-900 dark:text-neutral-100">
+                      {pick(language, "Hotmart suma los impuestos de tu país.", "Hotmart adds your country's taxes.", "Hotmart ajoute les taxes de ton pays.", "Hotmart aggiunge le imposte del tuo paese.", "A Hotmart soma os impostos do seu país.")}
+                    </p>
+                    <p>
+                      {pick(language, "El total puede ser más alto.", "The total may be higher.", "Le total peut être plus élevé.", "Il totale può essere più alto.", "O total pode ser maior.")}
+                    </p>
+                  </>
+                )}
+                <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                  {finalPriceLabel && finalPriceLabel !== "..."
+                    ? pick(language, `Aquí pagas ${finalPriceLabel}, sin impuestos extra.`, `Here you pay ${finalPriceLabel}, no extra taxes.`, `Ici tu paies ${finalPriceLabel}, sans taxes en plus.`, `Qui paghi ${finalPriceLabel}, senza imposte extra.`, `Aqui você paga ${finalPriceLabel}, sem impostos extras.`)
+                    : pick(language, "Aquí no hay impuestos extra.", "Here there are no extra taxes.", "Ici il n'y a pas de taxes en plus.", "Qui non ci sono imposte extra.", "Aqui não há impostos extras.")}
                 </p>
                 {splitOffers(items, parentSku).extras.length > 0 && (
                   <p className="text-xs text-amber-800 dark:text-amber-300">
                     {pick(
                       language,
-                      "Hotmart cobra solo el producto principal: las ofertas que agregaste no se incluyen allí.",
-                      "Hotmart charges only the main product: the offers you added are not included there.",
-                      "Hotmart ne facture que le produit principal : les offres ajoutées n'y sont pas incluses.",
-                      "Hotmart addebita solo il prodotto principale: le offerte aggiunte non sono incluse.",
-                      "A Hotmart cobra só o produto principal: as ofertas adicionadas não estão incluídas.",
+                      "Hotmart cobra solo el producto principal, sin las ofertas que agregaste.",
+                      "Hotmart charges only the main product, without the offers you added.",
+                      "Hotmart ne facture que le produit principal, sans les offres ajoutées.",
+                      "Hotmart addebita solo il prodotto principale, senza le offerte aggiunte.",
+                      "A Hotmart cobra só o produto principal, sem as ofertas adicionadas.",
                     )}
                   </p>
                 )}
               </div>
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="!flex-col gap-2 sm:space-x-0">
             <Button
               type="button"
+              className="w-full"
+              onClick={() => {
+                setHotmartNoticeOpen(false);
+                handleSelect("card");
+              }}
+            >
+              {pick(language, "Pagar aquí (sin impuestos)", "Pay here (no taxes)", "Payer ici (sans taxes)", "Paga qui (senza imposte)", "Pagar aqui (sem impostos)")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               className="w-full"
               onClick={() => {
                 setHotmartNoticeOpen(false);
                 void redirectToHotmart();
               }}
             >
-              OK
+              {pick(language, "Ir a Hotmart (con impuestos)", "Go to Hotmart (with taxes)", "Aller sur Hotmart (avec taxes)", "Vai su Hotmart (con imposte)", "Ir para a Hotmart (com impostos)")}
             </Button>
           </DialogFooter>
         </DialogContent>

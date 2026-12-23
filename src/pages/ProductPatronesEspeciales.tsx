@@ -555,14 +555,14 @@ const PatronesContent = () => {
                     alt="Patrones Especiales, Alfabeto y Combinaciones Secretas en Inglés"
                     className="w-full h-auto"
                     width={1000}
-                    height={1250}
+                    height={1000}
                     loading="eager"
                     decoding="async"
                     fetchPriority="high"
                     onLoad={() => setHeroLoaded(true)}
                   />
                     ) : (
-                      <div className="w-full aspect-[4/5] bg-muted animate-pulse" />
+                      <div className="w-full aspect-square bg-muted animate-pulse" />
                     )
                   }
                 />

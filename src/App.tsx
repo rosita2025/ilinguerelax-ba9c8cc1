@@ -17,6 +17,7 @@ import { getClientId, initClientIdSync } from "@/lib/clientId";
 import { captureMetaClickId, captureAdCampaign } from "@/lib/metaAttribution";
 import { isInternalTraffic } from "@/hooks/useMetaPixel";
 import { PATRONES_COVER_SOURCE, PATRONES_FAST_COVER_URL, PATRONES_PRODUCT_SLUG, PATRONES_MOBILE_COVER_URL, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES } from "@/lib/patronesCover";
+import { patronesShellHtml, patronesShellImg } from "@/lib/patronesHero";
 import { getPatronesConnection, isPatronesConstrainedConnection } from "@/lib/patronesNetwork";
 import { readCachedCover } from "@/lib/coverImage";
 
@@ -252,14 +253,15 @@ const PageFallback = () => {
       </div>
     );
   }
+  if (isPatrones) {
+    // Igual que la pantalla del HTML inicial: el título y los bonos no desaparecen mientras baja el código de la página.
+    const img = !customCover && !constrained ? patronesShellImg(cover, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES) : patronesShellImg(cover);
+    return <div id="app-shell" aria-hidden="true" dangerouslySetInnerHTML={{ __html: patronesShellHtml(img) }} />;
+  }
   return (
     <div id="app-shell" aria-hidden="true">
       <div className="bar"><span className="logo">iLingue <b>Relax</b></span></div>
-      {isPatrones ? (
-        <div className="box !aspect-[4/5]">
-          <img src={cover} srcSet={!customCover && !constrained ? PATRONES_COVER_SRCSET : undefined} sizes={!customCover && !constrained ? PATRONES_COVER_SIZES : undefined} alt="" width={1000} height={1250} loading="eager" decoding="async" fetchPriority="high" className="block w-full h-auto rounded-[inherit]" />
-        </div>
-      ) : <div className="box" />}
+      <div className="box" />
       <div className="line" />
       <div className="line s" />
     </div>

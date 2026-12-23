@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Check, Shield, Star, ArrowRight, Clock, Loader2, Mail, ShoppingCart, Zap, TrendingUp, X, Lock, Quote } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { motion, AnimatePresence } from "framer-motion";
 import { trackHotmartEvent } from "@/hooks/useMetaPixel";
 import { formatAmountLocalized, detectCurrency } from "@/i18n";
 import { PaymentBadgesStrip } from "@/components/PaymentBadgesStrip";
@@ -421,18 +420,10 @@ const StickyBuyBarBase = ({
                   {tr("Most popular", "Más popular", "Il più popolare")}
                 </span>
               </div>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentTestimonialIndex}
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-600 italic leading-tight"
-                >
+                <div key={currentTestimonialIndex} className="animate-in fade-in slide-in-from-bottom-1 duration-300 flex items-center gap-1.5 text-[10px] font-bold text-emerald-600 italic leading-tight">
                   <Quote className="w-2.5 h-2.5 shrink-0 fill-emerald-600/10" />
                   <span className="truncate">{testimonials[currentTestimonialIndex]}</span>
-                </motion.div>
-              </AnimatePresence>
+                </div>
             </div>
           ) : showReviews && (
 
@@ -563,18 +554,10 @@ const StickyBuyBarBase = ({
             {/* Reviews or Mini-Testimonials */}
             {testimonials && testimonials.length > 0 ? (
               <div className="flex items-center gap-3 text-sm h-6">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentTestimonialIndex}
-                    initial={{ opacity: 0, x: 10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -10 }}
-                    className="flex items-center gap-2 font-bold text-emerald-600 italic bg-emerald-500/5 px-3 py-1 rounded-full border border-emerald-500/10"
-                  >
+                  <div key={currentTestimonialIndex} className="animate-in fade-in slide-in-from-bottom-1 duration-300 flex items-center gap-2 font-bold text-emerald-600 italic bg-emerald-500/5 px-3 py-1 rounded-full border border-emerald-500/10">
                     <Quote className="w-3 h-3 shrink-0 fill-emerald-600/10" />
                     <span>{testimonials[currentTestimonialIndex]}</span>
-                  </motion.div>
-                </AnimatePresence>
+                  </div>
                 {showReviews && (
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     {renderStars()}

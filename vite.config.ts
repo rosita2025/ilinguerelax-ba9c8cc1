@@ -120,8 +120,10 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: {
-          "vendor-react": ["react", "react-dom", "react-router-dom", "react-helmet-async"],
-          "vendor-ui": ["lucide-react", "framer-motion", "clsx", "tailwind-merge"],
+          "vendor-react": ["react", "react/jsx-runtime", "react-dom", "react-router-dom", "react-helmet-async"],
+          "vendor-ui": ["lucide-react", "clsx", "tailwind-merge"],
+          // Aparte: Patrones y la portada abren sin animaciones de framer-motion (≈45 KB menos antes de mostrar la página).
+          "vendor-motion": ["framer-motion"],
           "vendor-query": ["@tanstack/react-query"],
           "vendor-utils": ["date-fns", "lodash"],
         },

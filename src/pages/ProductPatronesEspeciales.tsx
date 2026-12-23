@@ -8,7 +8,7 @@ import { ProductGallerySlider } from "@/components/ProductGallerySlider";
 import type { SupportShot } from "@/components/SupportProofSlider";
 import { StickyBuyBar } from "@/components/StickyBuyBar";
 import { Button } from "@/components/ui/button";
-import { Star, Check, BookOpen, ArrowRight, ShoppingCart, Smartphone, Lightbulb, CreditCard, Sparkles, Shield, Eye, Music2, Download, Lock, X, ZoomIn } from "lucide-react";
+import { Star, Check, BookOpen, ArrowRight, ShoppingCart, Smartphone, Lightbulb, CreditCard, Sparkles, Shield, Eye, Music2, Download, Lock, X, ZoomIn, Mail, MessageCircle } from "lucide-react";
 import { DigitalProductNotice } from "@/components/DigitalProductNotice";
 import { PaymentLogos } from "@/components/checkout/PaymentLogos";
 import { motion } from "framer-motion";
@@ -81,6 +81,7 @@ import resenaMx3 from "@/assets/resena-mx3.webp.asset.json";
 import resenaMx4 from "@/assets/resena-mx4.webp.asset.json";
 import { PinterestSave } from "@/components/PinterestSave";
 import { LazyImg, LazyMount } from "@/components/LazyImg";
+import { GuidePeekVideo } from "@/components/GuidePeekVideo";
 import patronesComparativaAsset from "@/assets/patrones-new/patrones-comparativa.webp.asset.json";
 import { lightSet, lightThumb } from "@/lib/patronesLightImages";
 import { lightCoverUrl, disableImageTransform, readCachedCover, writeCachedCover } from "@/lib/coverImage";
@@ -97,12 +98,11 @@ const shot = (name: string, h: number, flag: string, country: string, caption: s
   src: `/soporte-patrones/${name}.webp`, full: `/soporte-patrones/${name}-full.webp`, width: 480, height: h, flag, country, caption, alt,
 });
 const supportShots: SupportShot[] = [
-  shot("mexico-dlocal", 896, "🇲🇽", "México", "Pago con dLocal confirmado: material enviado a su correo.", "Captura real de WhatsApp: cliente de México pagó con dLocal y recibe el material en su correo"),
-  shot("usa-icloud", 886, "🇺🇸", "EE. UU.", "Correo de iCloud en spam: se reenvía a su Gmail.", "Captura real de WhatsApp: cliente de EE. UU. recibe el material en otro correo porque iCloud lo manda a spam"),
-  shot("peru-yape", 907, "🇵🇪", "Perú", "Pago manual con Yape: revisado y enviado al correo.", "Captura real de WhatsApp: cliente de Perú confirma su pago por Yape y recibe el material"),
   shot("mexico-material", 886, "🇲🇽", "México", "Ebook + 3 bonos enviados por WhatsApp.", "Captura real de WhatsApp: cliente de México recibe el ebook y los 3 bonos y agradece"),
   shot("espana-spotify", 985, "🇪🇸", "España", "Bono de 1,000 palabras con su audio en Spotify.", "Captura real de WhatsApp: cliente de España recibe el enlace del audio de 1,000 palabras"),
-  shot("espana-actualizacion", 896, "🇪🇸", "España", "Material actualizado (versión 1.5) para quien ya compró.", "Captura real de WhatsApp: cliente de España recibe la actualización de su pedido"),
+  shot("peru-yape", 907, "🇵🇪", "Perú", "Pago manual con Yape: revisado y enviado al correo.", "Captura real de WhatsApp: cliente de Perú confirma su pago por Yape y recibe el material"),
+  shot("mexico-dlocal", 896, "🇲🇽", "México", "Pago con dLocal confirmado: material enviado a su correo.", "Captura real de WhatsApp: cliente de México pagó con dLocal y recibe el material en su correo"),
+  shot("usa-icloud", 886, "🇺🇸", "EE. UU.", "Correo de iCloud en spam: se reenvía a su Gmail.", "Captura real de WhatsApp: cliente de EE. UU. recibe el material en otro correo porque iCloud lo manda a spam"),
 ];
 
 const bonusCards = [
@@ -147,7 +147,7 @@ const ReviewSlider = () => {
 
   useEffect(() => {
     if (!visible || zoom !== null) return; // pausa el slider mientras el zoom está abierto
-    const t = setInterval(() => setIdx((i) => (i + 1) % photoReviews.length), 3500);
+    const t = setInterval(() => setIdx((i) => (i + 1) % photoReviews.length), 6000);
     return () => clearInterval(t);
   }, [visible, zoom]);
 
@@ -271,7 +271,7 @@ const TestimonialSlider = ({ priceLabel }: { priceLabel: string }) => {
   const reviews = useMemo(() => writtenReviews(priceLabel), [priceLabel]);
   const [idx, setIdx] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setIdx((i) => (i + 1) % reviews.length), 3500);
+    const t = setInterval(() => setIdx((i) => (i + 1) % reviews.length), 7000);
     return () => clearInterval(t);
   }, [reviews.length]);
   return (
@@ -510,7 +510,7 @@ const PatronesContent = () => {
         keywords="pronunciación en inglés, patrones de pronunciación inglés, letras mudas en inglés, combinaciones de letras inglés, alfabeto en inglés con pronunciación, cómo pronunciar en inglés, mejorar pronunciación inglés, fonética inglés para hispanohablantes, ebook pronunciación inglés pdf, contracciones en inglés"
         reviews={productReviews}
         faqItems={[
-          { question: `¿Por qué cuesta solo ${tier.priceLabel}?`, answer: "Queremos que el método llegue a más personas. El PDF es de calidad profesional, sin errores ortográficos. Puedes verificarlo con la vista previa real más arriba." },
+          { question: `¿Por qué cuesta solo ${tier.priceLabel}?`, answer: "Queremos que el método llegue a más personas. Puedes verificarlo con la vista previa real más arriba." },
           { question: "¿Qué incluye este ebook?", answer: "Patrones especiales de pronunciación, alfabeto inglés letra por letra, combinaciones secretas, letras mudas, contracciones y mini retos prácticos con respuestas." },
           { question: "¿Es digital o físico?", answer: "Es 100% digital (PDF). Recibes la descarga inmediata después del pago. Puedes leerlo en móvil, tablet, computadora o imprimirlo." },
           { question: "¿Cómo realizo el pago?", answer: "Eliges tu método de pago en el checkout seguro, según tu país." },
@@ -535,7 +535,7 @@ const PatronesContent = () => {
           </div>
         )}
         <div className="container px-4 md:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-12 items-center">
             <div className="relative">
               <div className="relative">
                 <ProductGallerySlider
@@ -576,9 +576,9 @@ const PatronesContent = () => {
             </div>
 
             <div>
-              <p className="text-lg md:text-xl font-bold text-foreground mb-2">
+              <h1 className="text-2xl md:text-4xl font-extrabold leading-tight text-foreground mb-2">
                 {PATRONES_HERO.headline}
-              </p>
+              </h1>
               <p className="text-base text-muted-foreground mb-4">
                 {PATRONES_HERO.subtitle}
               </p>
@@ -617,11 +617,23 @@ const PatronesContent = () => {
                 <PaymentLogos />
               </div>
 
+              <ul className="mb-4 grid grid-cols-3 gap-2 text-center text-xs font-semibold leading-tight text-foreground">
+                {([
+                  [Mail, "Llega a tu correo"],
+                  [Shield, "Garantía de 7 días"],
+                  [MessageCircle, "Ayuda por WhatsApp"],
+                ] as const).map(([Icon, label]) => (
+                  <li key={label} className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-1.5 py-2.5">
+                    <Icon className="h-5 w-5 text-primary" aria-hidden="true" /> {label}
+                  </li>
+                ))}
+              </ul>
+
 
 
 
               <a href="#vista-previa" className="mb-2 flex items-center justify-center gap-2 rounded-xl border-2 border-primary/30 bg-primary/5 px-4 py-3 text-sm font-bold text-primary hover:bg-primary/10 transition-colors">
-                <Eye className="w-4 h-4" /> Ver vista previa del PDF
+                <Eye className="w-4 h-4" /> Ver la guía por dentro (video)
               </a>
 
 
@@ -664,13 +676,13 @@ const PatronesContent = () => {
       <section className="py-3 md:py-4">
         <div className="container px-4 md:px-6">
           <div className="max-w-2xl mx-auto">
-            <img
+            <LazyImg
               src={patronesComparativaAsset.url}
               alt="Comparativa: Patrones Especiales frente a apps de inglés y academias"
               width={900}
               height={900}
-              loading="lazy"
-              decoding="async"
+              rootMargin="300px"
+              wrapperClassName="block aspect-square"
               draggable={false}
               onContextMenu={(e) => e.preventDefault()}
               className="w-full h-auto rounded-2xl shadow-card select-none"
@@ -693,6 +705,8 @@ const PatronesContent = () => {
             </div>
 
             
+
+            <GuidePeekVideo className="mb-5" />
 
              <div className="grid grid-cols-2 gap-2 md:gap-4">
               {previews.map((p, i) => (
@@ -794,7 +808,7 @@ const PatronesContent = () => {
             <LazyMount minHeight={400} rootMargin={mediaMargin}>
               <Suspense fallback={null}><SupportProofSlider shots={supportShots} /></Suspense>
             </LazyMount>
-            <p className="text-center text-xs text-muted-foreground mt-4">Capturas reales de WhatsApp, sin editar. Toca una para ampliarla.</p>
+            <p className="text-center text-xs text-muted-foreground mt-4">Capturas reales de WhatsApp, con los datos privados tapados. Toca una para ampliarla.</p>
           </div>
         </div>
       </section>
@@ -848,7 +862,7 @@ const PatronesContent = () => {
           { question: "¿Qué son los Patrones Especiales?", answer: "Es un ebook en PDF que te enseña a leer y pronunciar en inglés reconociendo los patrones de letras y combinaciones que se repiten en muchas palabras: letras mudas, combinaciones secretas, contracciones y habla rápida. Está hecho para hispanohablantes.", icon: BookOpen },
           { question: "¿Es una clase o es digital?", answer: "No es una clase en vivo ni un curso con horarios: es un material 100% digital (PDF) que estudias a tu ritmo, cuando quieras, en móvil, tablet o computadora.", icon: Smartphone },
           { question: "¿Qué recibo exactamente al comprar?", answer: "El ebook Patrones Especiales + 3 bonos GRATIS: 1,000 palabras con pronunciación y audios, Estructuras Gramaticales de cero a A2 y un Examen de 98 preguntas con respuestas. Todo en PDF.", icon: Sparkles },
-          { question: "¿Es un material de calidad?", answer: "Sí. Es un material de iLingue Relax, con explicaciones paso a paso y sin errores ortográficos. Puedes comprobarlo antes de comprar en la vista previa real de 4 páginas, y tienes garantía de 7 días.", icon: Check },
+          { question: "¿Es un material de calidad?", answer: "Sí. Es un material de iLingue Relax, con explicaciones paso a paso en español. Puedes comprobarlo antes de comprar en la vista previa real de 4 páginas, y tienes garantía de 7 días.", icon: Check },
           { question: "¿Quién es iLingue Relax?", answer: "iLingue Relax es nuestra marca de materiales para aprender idiomas sin estrés, con pronunciación pensada para hispanohablantes. Atendemos a nuestros clientes por WhatsApp, también después de la compra.", icon: Lightbulb },
           { question: "¿Cómo recibo el material?", answer: "Inmediatamente después de pagar recibes un correo con tu enlace de descarga. Si no lo ves, revisa Spam o Promociones o escríbenos por WhatsApp y te ayudamos al momento.", icon: Download },
           { question: "¿Qué pasa si pago por Yape, transferencia u OXXO?", answer: "Los pagos manuales o en efectivo pueden tardar un poco en confirmarse; apenas se confirman te enviamos el material. Si ya pagaste y no llega, escríbenos por WhatsApp con tu comprobante.", icon: CreditCard },

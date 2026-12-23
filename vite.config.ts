@@ -15,7 +15,7 @@ const patronesCoverPreload = () => ({
     const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     // Título y «lo que incluye» en la pantalla inicial (mismo texto que la página; ver src/lib/patronesHero.ts).
     const heroHtml =
-      `<p style="font-size:18px;font-weight:700;line-height:1.3;margin:0 0 8px">${esc(PATRONES_HERO.headline)}</p>` +
+      `<p style="font-size:24px;font-weight:800;line-height:1.25;margin:0 0 8px">${esc(PATRONES_HERO.headline)}</p>` +
       `<p style="font-size:15px;line-height:1.5;color:#64748b;margin:0 0 16px">${esc(PATRONES_HERO.subtitle)}</p>` +
       `<div style="border:2px solid #facc15;background:#fefce8;border-radius:16px;padding:14px">` +
       `<p style="font-weight:800;text-align:center;margin:0 0 8px">${esc(PATRONES_HERO.bonusTitle)}</p>` +

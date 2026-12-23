@@ -65,14 +65,14 @@ const AboutPage = () => {
       {/* Hero Section */}
       <motion.section
         className="pt-32 pb-16 gradient-hero"
-        initial={{ opacity: 0 }}
+        initial={false}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.6 }}
       >
         <div className="container px-4 md:px-6">
           <motion.div
             className="max-w-3xl mx-auto text-center"
-            initial={{ opacity: 0, y: 20 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
           >

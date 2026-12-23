@@ -34,7 +34,7 @@ const Contact = lazy(() => import("@/components/Contact").then((m) => ({ default
 const Footer = lazy(() => import("@/components/Footer").then((m) => ({ default: m.Footer })));
 const WhatsAppButton = lazy(() => import("@/components/WhatsAppButton").then((m) => ({ default: m.WhatsAppButton })));
 
-const Deferred = ({ id, minHeight, rootMargin = "300px", children }: { id?: string; minHeight: number; rootMargin?: string; children: ReactNode }) => (
+const Deferred = ({ id, minHeight, rootMargin = "900px", children }: { id?: string; minHeight: number; rootMargin?: string; children: ReactNode }) => (
   <div id={id}>
     <LazyMount minHeight={minHeight} rootMargin={rootMargin}>
       <Suspense fallback={<div style={{ minHeight }} />}>{children}</Suspense>

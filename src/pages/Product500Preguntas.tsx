@@ -278,7 +278,7 @@ const Product500Preguntas = () => {
       <ProductReviews productType="english" showReviewForm />
 
       {/* Quién soy + comunidad y «Oferta especial» antes de las preguntas */}
-      <LazyMount minHeight={520} rootMargin="300px"><FounderCommunity lang="es" /></LazyMount>
+      <LazyMount minHeight={520} rootMargin="900px"><FounderCommunity lang="es" /></LazyMount>
       <SpecialOfferCard
         noun="libro"
         items={[

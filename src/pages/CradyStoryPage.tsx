@@ -61,7 +61,7 @@ const CradyStoryPage = () => (
         <figure className="mx-auto w-full max-w-[260px] md:mx-0 md:max-w-[300px]">
           <div className="rounded-t-[999px] rounded-b-3xl bg-primary/15 p-2 shadow-xl">
             <img
-              src="/images/crady-ilingue-relax.webp"
+              src="/images/crady-ilingue-relax-600.webp"
               alt="Crady, fundadora de iLingue Relax, sentada en una silla colgante"
               width={720}
               height={893}

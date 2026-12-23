@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { patronesShellHtml, patronesShellImg } from "./src/lib/patronesHero";
-import { PATRONES_COVER_SOURCE, PATRONES_FAST_COVER_URL, PATRONES_PRODUCT_SLUG, PATRONES_MOBILE_COVER_URL, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES } from "./src/lib/patronesCover";
+import { PAGE_SHELLS } from "./src/lib/pageShell";
+import { PATRONES_COVER_FILE, PATRONES_FAST_COVER_URL, PATRONES_PRODUCT_SLUG, PATRONES_MOBILE_COVER_URL, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES } from "./src/lib/patronesCover";
 
 // Start the actual cover request while HTML is parsed, before React or the catalog.
 // No other product downloads this image. A cached different admin cover is respected.
@@ -11,17 +12,18 @@ const patronesCoverPreload = () => ({
   name: "patrones-cover-preload",
   transformIndexHtml(html: string) {
     const hints = `var n=navigator.connection;var low=!!(n&&(n.saveData||/^(slow-2g|2g|3g)$/.test(n.effectiveType)||n.downlink>0&&n.downlink<=1.5));var u=low?${JSON.stringify(PATRONES_MOBILE_COVER_URL)}:${JSON.stringify(PATRONES_FAST_COVER_URL)};`;
-    const script = `<script>(function(){if(location.pathname!==${JSON.stringify(`/products/${PATRONES_PRODUCT_SLUG}`)})return;try{var c=localStorage.getItem(${JSON.stringify(`ilr_cover_${PATRONES_PRODUCT_SLUG}`)});if(c&&c!==${JSON.stringify(PATRONES_COVER_SOURCE)})return;}catch(e){}${hints}var l=document.createElement('link');l.rel='preload';l.as='image';if(!low){l.setAttribute('imagesrcset',${JSON.stringify(PATRONES_COVER_SRCSET)});l.setAttribute('imagesizes',${JSON.stringify(PATRONES_COVER_SIZES)});}l.href=u;l.setAttribute('fetchpriority','high');document.head.appendChild(l);})();</script>`;
+    const script = `<script>(function(){if(location.pathname!==${JSON.stringify(`/products/${PATRONES_PRODUCT_SLUG}`)})return;try{var c=localStorage.getItem(${JSON.stringify(`ilr_cover_${PATRONES_PRODUCT_SLUG}`)});if(c&&c.indexOf(${JSON.stringify(PATRONES_COVER_FILE)})<0)return;}catch(e){}${hints}var l=document.createElement('link');l.rel='preload';l.as='image';if(!low){l.setAttribute('imagesrcset',${JSON.stringify(PATRONES_COVER_SRCSET)});l.setAttribute('imagesizes',${JSON.stringify(PATRONES_COVER_SIZES)});}l.href=u;l.setAttribute('fetchpriority','high');document.head.appendChild(l);})();</script>`;
     // Misma maqueta que la espera de React (PageFallback en App.tsx): ver patronesShellHtml en src/lib/patronesHero.ts.
     const js = (v: string) => JSON.stringify(v).replace(/</g, "\\u003c");
     const full = patronesShellHtml(patronesShellImg(PATRONES_FAST_COVER_URL, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES));
     const plain = patronesShellHtml(patronesShellImg("__SRC__"));
-    const shell = `<script>(function(){if(location.pathname!==${JSON.stringify(`/products/${PATRONES_PRODUCT_SLUG}`)})return;${hints}var custom=false;try{var c=localStorage.getItem(${JSON.stringify(`ilr_cover_${PATRONES_PRODUCT_SLUG}`)});if(c&&c!==${JSON.stringify(PATRONES_COVER_SOURCE)}){u=c;custom=true;}}catch(e){}var sh=document.getElementById('app-shell');if(!sh)return;sh.innerHTML=(!low&&!custom)?${js(full)}:${js(plain)};if(low||custom)sh.querySelector('img').src=u;})();</script>`;
+    const shell = `<script>(function(){if(location.pathname!==${JSON.stringify(`/products/${PATRONES_PRODUCT_SLUG}`)})return;${hints}var custom=false;try{var c=localStorage.getItem(${JSON.stringify(`ilr_cover_${PATRONES_PRODUCT_SLUG}`)});if(c&&c.indexOf(${JSON.stringify(PATRONES_COVER_FILE)})<0){u=c;custom=true;}}catch(e){}var sh=document.getElementById('app-shell');if(!sh)return;sh.innerHTML=(!low&&!custom)?${js(full)}:${js(plain)};if(low||custom)sh.querySelector('img').src=u;})();</script>`;
+    const pages = `<script>(function(){var P=${JSON.stringify(PAGE_SHELLS).replace(/</g, "\\u003c")},h=P[location.pathname.replace(/\\/$/,"")],s=document.getElementById('app-shell');if(h&&s)s.innerHTML=h;})();</script>`;
     // Insert at the end of the document: the shell exists before the module runs.
     return html
       // Keep the early catalog promise, but do not download a second copy of the snapshot.
-      .replace("p.then(function (d) {", `p.then(function (d) { if(sku===${JSON.stringify(PATRONES_PRODUCT_SLUG)} && d && d.cover_image_url===${JSON.stringify(PATRONES_COVER_SOURCE)})return;`)
-      .replace("</head>", () => `${script}</head>`).replace("</body>", () => `${shell}</body>`);
+      .replace("p.then(function (d) {", `p.then(function (d) { if(sku===${JSON.stringify(PATRONES_PRODUCT_SLUG)} && d && String(d.cover_image_url).indexOf(${JSON.stringify(PATRONES_COVER_FILE)})>-1)return;`)
+      .replace("</head>", () => `${script}</head>`).replace("</body>", () => `${shell}${pages}</body>`);
   },
 });
 
@@ -82,6 +84,8 @@ const productRoutePreload = () => ({
       const home = closure("pages/Index");
       // Checkout: la página y su bloque grande de métodos de pago (PaymentMethodsGroup, que se pedía recién al terminar
       // de ejecutar la página) bajan en paralelo desde que llega el HTML.
+      const about = [...new Set([...closure("pages/AboutPage"), ...closure("components/FounderCommunity")])];
+      const crady = closure("pages/CradyStoryPage");
       const checkout = [...new Set([...closure("pages/Checkout.tsx"), ...closure("components/checkout/PaymentMethodsGroup")])];
       if (!patrones.length && !palabras5000.length && !dynamic.length && !home.length && !checkout.length) return html;
       const script =
@@ -91,6 +95,7 @@ const productRoutePreload = () => ({
         `var H=${JSON.stringify(home)};` +
         `if(p==='/'){H.forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l);});return;}` +
         `var C=${JSON.stringify(checkout)};if(/^\\/checkouts\\/(?!success|return|failure|pending|pendiente)[^/]+/.test(p)){C.forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l);});return;}` +
+        `var A=p.indexOf('/sobre-nosotros')===0?${JSON.stringify(about)}:p.indexOf('/historia-de-crady')===0?${JSON.stringify(crady)}:null;if(A){A.forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l);});return;}` +
         `if(p.indexOf('/products/')!==0)return;` +
         `var L=p.indexOf('patrones-especiales-alfabeto-combinaciones-secretas-ingles')>-1?${JSON.stringify(patrones)}:p==='/products/5-000-palabras-en-ingles-con-pronunciacion-espanol-y-fonetica-uk-usa'?${JSON.stringify(palabras5000)}:${JSON.stringify(dynamic)};` +
         `L.forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.appendChild(l);});}catch(e){}})();</script>`;

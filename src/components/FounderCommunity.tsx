@@ -112,7 +112,7 @@ function Phone({ src, srcs, alt, href }: { src: string; /** Varias capturas (Goo
           {srcs && srcs.length > 1 ? (
             <span className="flex h-full w-full snap-x snap-mandatory overflow-x-auto pt-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {srcs.map((s, i) => (
-                <img key={s} src={s} alt={i === 0 ? alt : ""} loading="lazy" decoding="async" width={434} draggable={false} className="h-auto w-full shrink-0 snap-center self-start" />
+                <img key={s} src={s} alt={i === 0 ? alt : ""} loading={i === 0 ? "eager" : "lazy"} decoding="async" width={434} draggable={false} className="h-auto w-full shrink-0 snap-center self-start" />
               ))}
             </span>
           ) : (
@@ -139,7 +139,7 @@ const Pill = ({ children }: { children: React.ReactNode }) => (
  * Foto de «Quién soy». Por privacidad ya NO es la foto con cara: a pedido de la dueña es una foto SUYA sin cara (de espaldas en una silla colgante).
  * Si vuelve a ocultarse, poner `null`: no sale ni la foto ni sus dos insignias flotantes y el texto ocupa todo el ancho.
  */
-const FOUNDER_PHOTO_SRC: string | null = "/images/crady-ilingue-relax.webp";
+const FOUNDER_PHOTO_SRC: string | null = "/images/crady-ilingue-relax-600.webp";
 
 export const FounderCommunity = ({ className = "", lang: forcedLang }: { className?: string; /** Fuerza el idioma (páginas para público hispano). */ lang?: Lang }) => {
   const { language } = useI18n();
@@ -210,8 +210,8 @@ export const FounderCommunity = ({ className = "", lang: forcedLang }: { classNa
           {/* 3 celulares en una fila (escritorio); en celular se deslizan con el dedo. Rótulo de texto, sin botones. */}
           <div className="mt-8 flex snap-x snap-mandatory gap-8 overflow-x-auto px-2 pb-3 [scrollbar-width:none] md:grid md:grid-cols-3 md:overflow-visible md:px-0">
             {[
-              { src: "/img/comunidad/facebook.webp", srcs: undefined, alt: t.fbAlt, href: FACEBOOK_URL, label: "Facebook" },
-              { src: "/img/comunidad/instagram.webp", srcs: undefined, alt: t.igAlt, href: INSTAGRAM_URL, label: "Instagram" },
+              { src: "/img/comunidad/facebook-480.webp", srcs: undefined, alt: t.fbAlt, href: FACEBOOK_URL, label: "Facebook" },
+              { src: "/img/comunidad/instagram-480.webp", srcs: undefined, alt: t.igAlt, href: INSTAGRAM_URL, label: "Instagram" },
               { src: GOOGLE_SHOTS[0], srcs: GOOGLE_SHOTS, alt: t.gAlt, href: GOOGLE_URL, label: `${t.gTitle} · ${t.gSwipe} →` },
             ].map((it) => (
               <div key={it.label} className="flex w-[250px] shrink-0 snap-center flex-col items-center gap-4 md:w-auto">
@@ -227,7 +227,7 @@ export const FounderCommunity = ({ className = "", lang: forcedLang }: { classNa
             <div className="mt-4 grid gap-5 sm:grid-cols-2">
               {POST_COMMENTS.map((c) => (
                 <a key={c.src} href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="mx-auto block w-full max-w-[340px] rounded-2xl bg-white p-2 shadow-md ring-1 ring-primary/15 transition hover:ring-primary/30">
-                  <img src={c.src} alt={c.alt} loading="lazy" decoding="async" width={c.w} height={c.h} className="h-auto w-full rounded-xl" />
+                  <img src={c.src} alt={c.alt} decoding="async" width={c.w} height={c.h} className="h-auto w-full rounded-xl" />
                   <span className="mt-2 block text-xs font-bold text-primary">{c.kind === "customer" ? t.postsCustomer : t.postsFollower}</span>
                 </a>
               ))}

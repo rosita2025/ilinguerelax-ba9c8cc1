@@ -70,7 +70,7 @@ export const SupportProofSlider = ({ shots }: { shots: SupportShot[] }) => {
                   alt={s.alt}
                   width={s.width}
                   height={s.height}
-                  loading={i === 0 ? "eager" : "lazy"}
+                  loading="eager" // el bloque entero ya se monta solo al acercarse (LazyMount)
                   decoding="async"
                   draggable={false}
                   className="h-full w-full select-none object-contain"

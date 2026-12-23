@@ -18,7 +18,7 @@ import { useRegionTier } from "@/hooks/useRegionTier";
 import { detectCurrency, formatPrice, formatCurrencyAmount, exchangeRates, type Currency } from "@/i18n";
 import { useLocalOverrides } from "@/lib/livePrices";
 import { CheckoutLanguageProvider, useI18n } from "@/i18n/I18nContext";
-import { PATRONES_COVER_SOURCE as FAST_COVER_SOURCE, PATRONES_FAST_COVER_URL, PATRONES_MOBILE_COVER_URL, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES } from "@/lib/patronesCover";
+import { isPatronesSnapshotCover, PATRONES_COVER_SOURCE as FAST_COVER_SOURCE, PATRONES_FAST_COVER_URL, PATRONES_MOBILE_COVER_URL, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES } from "@/lib/patronesCover";
 import { getPatronesConnection, isPatronesConstrainedConnection } from "@/lib/patronesNetwork";
 import { PATRONES_HERO } from "@/lib/patronesHero";
 
@@ -75,10 +75,6 @@ import patronesPreview4 from "@/assets/patrones-new/patrones-contracciones.webp.
 import bono1000 from "@/assets/patrones-new/bono-1000-palabras.webp.asset.json";
 import bonoGramaticaImg from "@/assets/patrones-new/bono-gramatica.webp.asset.json";
 import bonoExamenImg from "@/assets/patrones-new/bono-examen.webp.asset.json";
-import resenaMx1 from "@/assets/resena-mx1.webp.asset.json";
-import resenaMx2 from "@/assets/resena-mx2.webp.asset.json";
-import resenaMx3 from "@/assets/resena-mx3.webp.asset.json";
-import resenaMx4 from "@/assets/resena-mx4.webp.asset.json";
 import { PinterestSave } from "@/components/PinterestSave";
 import { LazyImg, LazyMount } from "@/components/LazyImg";
 import { GuidePeekVideo } from "@/components/GuidePeekVideo";
@@ -112,11 +108,14 @@ const bonusCards = [
 ];
 
 const photoReviews = [
-  { src: resenaMx1.url, flag: "🇲🇽", country: "México", alt: "Reseña real por WhatsApp desde México sobre Patrones Especiales" },
-  { src: resenaMx2.url, flag: "🇲🇽", country: "México", alt: "Testimonio de cliente mexicano sobre el ebook" },
-  { src: resenaMx3.url, flag: "🇲🇽", country: "México", alt: "Cliente de México comparte su experiencia" },
-  { src: resenaMx4.url, flag: "🇵🇪", country: "Perú", alt: "Reseña real por WhatsApp desde Perú sobre la pronunciación" },
+  { src: "/img/resenas/patrones-1.webp", full: "/img/resenas/patrones-1-full.webp", flag: "🇲🇽", country: "México", alt: "Reseña real por WhatsApp desde México sobre Patrones Especiales" },
+  { src: "/img/resenas/patrones-2.webp", full: "/img/resenas/patrones-2-full.webp", flag: "🇲🇽", country: "México", alt: "Testimonio de cliente mexicano sobre el ebook" },
+  { src: "/img/resenas/patrones-3.webp", full: "/img/resenas/patrones-3-full.webp", flag: "🇲🇽", country: "México", alt: "Cliente de México comparte su experiencia" },
+  { src: "/img/resenas/patrones-4.webp", full: "/img/resenas/patrones-4-full.webp", flag: "🇵🇪", country: "Perú", alt: "Reseña real por WhatsApp desde Perú sobre la pronunciación" },
 ];
+
+/** Fondo suave mientras baja el código de un bloque (antes: hueco vacío que además se encogía). */
+const SoftBlock = ({ h }: { h: number }) => <div className="animate-pulse rounded-2xl bg-muted/50" style={{ minHeight: h }} aria-hidden="true" />;
 
 const ReviewSlider = () => {
   const [idx, setIdx] = useState(0);
@@ -130,7 +129,7 @@ const ReviewSlider = () => {
   useEffect(() => {
     const el = rootRef.current;
     if (!el || typeof IntersectionObserver === "undefined") { setVisible(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); io.disconnect(); } }, { rootMargin: "200px" });
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); io.disconnect(); } }, { rootMargin: "1500px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -221,7 +220,7 @@ const ReviewSlider = () => {
             {photoReviews[zoom].flag} {photoReviews[zoom].country}
           </div>
           <img
-            src={photoReviews[zoom].src}
+            src={photoReviews[zoom].full}
             alt={photoReviews[zoom].alt}
             onClick={(e) => e.stopPropagation()}
             className="max-h-full max-w-full object-contain select-none"
@@ -331,10 +330,11 @@ const PatronesContent = () => {
   // Galería: las imágenes extra se piden 2,5 s después de que cargó la portada (nunca en conexiones lentas) o al tocarla.
   const [galleryWarm, setGalleryWarm] = useState(false);
   const constrainedNetwork = isPatronesConstrainedConnection(getPatronesConnection());
-  // Bloques de más abajo (reseñas, posventa, Crady/comunidad, preguntas): se montan ~900 px ANTES de llegar (300 px en conexión lenta; antes 300 px / 0 px) para que ya estén listos al verlos.
-  const mediaMargin = constrainedNetwork ? "300px" : "900px";
-  // Vista previa y bonos: empiezan a bajar ~600 px ANTES de llegar (300 px en conexión lenta), no al abrir la página: así no compiten con la portada pero ya están listas al verlas y así ya están listas al verlas.
-  const previewMargin = constrainedNetwork ? "300px" : "600px";
+  // Bloques de más abajo (reseñas, posventa, Crady/comunidad, preguntas): se montan ~1500 px ANTES de llegar para que ya estén listos al verlos.
+  // 2,5 s después de la portada (galleryWarm, nunca en conexión lenta) se preparan TODOS: al bajar rápido no queda ninguno en blanco.
+  const mediaMargin = galleryWarm ? "6000px" : "1500px";
+  // Vista previa y bonos: empiezan a bajar ~1200 px ANTES de llegar, no al abrir la página: así no compiten con la portada pero ya están listas al verlas.
+  const previewMargin = galleryWarm ? "3000px" : "1200px";
   const checkoutPrefetched = useRef(false);
   const prefetchCheckout = () => {
     if (isPatronesConstrainedConnection(getPatronesConnection())) return;
@@ -382,7 +382,7 @@ const PatronesContent = () => {
     ? (pricingAdmin.coverImageUrl ?? productImage)
     : (cachedCover ?? FAST_COVER_SOURCE);
   const [heroFailed, setHeroFailed] = useState(false);
-  const snapshotCover = heroImage === FAST_COVER_SOURCE && !heroFailed;
+  const snapshotCover = isPatronesSnapshotCover(heroImage) && !heroFailed;
   const heroLight = heroFailed ? heroImage : snapshotCover ? (constrainedNetwork ? PATRONES_MOBILE_COVER_URL : PATRONES_FAST_COVER_URL) : lightCoverUrl(heroImage);
   const heroImageAbsolute = heroImage
     ? (heroImage.startsWith("http") ? heroImage : `https://ilinguerelax.com${heroImage}`)
@@ -806,7 +806,7 @@ const PatronesContent = () => {
               </h2>
             </div>
             <LazyMount minHeight={400} rootMargin={mediaMargin}>
-              <Suspense fallback={null}><SupportProofSlider shots={supportShots} /></Suspense>
+              <Suspense fallback={<SoftBlock h={400} />}><SupportProofSlider shots={supportShots} /></Suspense>
             </LazyMount>
             <p className="text-center text-xs text-muted-foreground mt-4">Capturas reales de WhatsApp, con los datos privados tapados. Toca una para ampliarla.</p>
           </div>
@@ -814,7 +814,7 @@ const PatronesContent = () => {
       </section>
 
       {/* Quién soy (Crady) + comunidad (Facebook, Instagram) + Google: confianza antes del cierre */}
-      <LazyMount minHeight={520} rootMargin={mediaMargin}><Suspense fallback={null}><FounderCommunity /></Suspense></LazyMount>
+      <LazyMount minHeight={520} rootMargin={mediaMargin}><Suspense fallback={<SoftBlock h={520} />}><FounderCommunity /></Suspense></LazyMount>
 
       {/* Cierre: «Oferta especial» (mismo formato que el ejemplo). Solo precios reales de la página; sin «% OFF» ni escasez inventados. */}
       <section className="py-6 md:py-8 bg-gradient-to-b from-primary/10 to-primary/5">
@@ -856,7 +856,7 @@ const PatronesContent = () => {
         </div>
       </section>
 
-      <LazyMount minHeight={640} rootMargin={mediaMargin}><Suspense fallback={null}>
+      <LazyMount minHeight={640} rootMargin={mediaMargin}><Suspense fallback={<SoftBlock h={640} />}>
       <FAQ
         items={[
           { question: "¿Qué son los Patrones Especiales?", answer: "Es un ebook en PDF que te enseña a leer y pronunciar en inglés reconociendo los patrones de letras y combinaciones que se repiten en muchas palabras: letras mudas, combinaciones secretas, contracciones y habla rápida. Está hecho para hispanohablantes.", icon: BookOpen },
@@ -876,7 +876,7 @@ const PatronesContent = () => {
       />
       </Suspense></LazyMount>
 
-      <LazyMount minHeight={320} rootMargin={mediaMargin}><Suspense fallback={null}><Footer /></Suspense></LazyMount>
+      <LazyMount minHeight={320} rootMargin={mediaMargin}><Suspense fallback={<SoftBlock h={320} />}><Footer /></Suspense></LazyMount>
 
       <StickyBuyBar
         sku={ADMIN_SKU}
@@ -899,7 +899,7 @@ const PatronesContent = () => {
 
       <div className="h-20 md:h-16" />
 
-      {showSales && <Suspense fallback={null}><SalesNotification productKey="patrones" productImage={heroLight ?? heroImage ?? undefined} /></Suspense>}
+      {showSales && <Suspense fallback={null}><SalesNotification productKey="patrones" productImage={snapshotCover ? PATRONES_MOBILE_COVER_URL : heroLight ?? heroImage ?? undefined} /></Suspense>}
     </main>
   );
 };

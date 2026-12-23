@@ -521,7 +521,7 @@ const Product8000 = () => {
       </section>
 
       {/* Quién soy + comunidad y «Oferta especial» antes de las preguntas */}
-      <LazyMount minHeight={520} rootMargin="300px"><FounderCommunity lang="es" /></LazyMount>
+      <LazyMount minHeight={520} rootMargin="900px"><FounderCommunity lang="es" /></LazyMount>
       <SpecialOfferCard
         noun="libro"
         items={[

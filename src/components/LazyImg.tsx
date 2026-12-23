@@ -75,7 +75,7 @@ export function LazyImg({ src, alt, rootMargin = "300px", wrapperClassName = "bl
 }
 
 /** Monta su contenido (videos, carruseles) solo cuando está cerca de aparecer en pantalla. */
-export function LazyMount({ children, minHeight = 300, rootMargin = "300px" }: { children: React.ReactNode; minHeight?: number; rootMargin?: string }) {
+export function LazyMount({ children, minHeight = 300, rootMargin = "900px" }: { children: React.ReactNode; minHeight?: number; rootMargin?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -86,5 +86,5 @@ export function LazyMount({ children, minHeight = 300, rootMargin = "300px" }: {
     io.observe(el);
     return () => io.disconnect();
   }, [rootMargin]);
-  return <div ref={ref} style={show ? undefined : { minHeight }}>{show ? children : null}</div>;
+  return <div ref={ref} className={show ? undefined : "animate-pulse rounded-2xl bg-muted/50"} style={show ? undefined : { minHeight }}>{show ? children : null}</div>;
 }

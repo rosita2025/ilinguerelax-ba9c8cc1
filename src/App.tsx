@@ -16,7 +16,8 @@ import { LivePricesProvider } from "@/lib/livePrices";
 import { getClientId, initClientIdSync } from "@/lib/clientId";
 import { captureMetaClickId, captureAdCampaign } from "@/lib/metaAttribution";
 import { isInternalTraffic } from "@/hooks/useMetaPixel";
-import { PATRONES_COVER_SOURCE, PATRONES_FAST_COVER_URL, PATRONES_PRODUCT_SLUG, PATRONES_MOBILE_COVER_URL, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES } from "@/lib/patronesCover";
+import { PAGE_SHELLS } from "@/lib/pageShell";
+import { isPatronesSnapshotCover, PATRONES_FAST_COVER_URL, PATRONES_PRODUCT_SLUG, PATRONES_MOBILE_COVER_URL, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES } from "@/lib/patronesCover";
 import { patronesShellHtml, patronesShellImg } from "@/lib/patronesHero";
 import { getPatronesConnection, isPatronesConstrainedConnection } from "@/lib/patronesNetwork";
 import { readCachedCover } from "@/lib/coverImage";
@@ -240,7 +241,7 @@ const PageFallback = () => {
   const { pathname } = useLocation();
   const isPatrones = pathname === `/products/${PATRONES_PRODUCT_SLUG}`;
   const cached = isPatrones ? readCachedCover(PATRONES_PRODUCT_SLUG) : null;
-  const customCover = cached && cached !== PATRONES_COVER_SOURCE;
+  const customCover = cached && !isPatronesSnapshotCover(cached);
   const constrained = isPatronesConstrainedConnection(getPatronesConnection());
   const cover = customCover ? cached : constrained ? PATRONES_MOBILE_COVER_URL : PATRONES_FAST_COVER_URL;
   const variant = pathname.startsWith("/admin") ? "r-admin" : /^\/checkouts\/(?!success|return|failure|pending|pendiente)/.test(pathname) ? "r-checkout" : undefined;
@@ -253,6 +254,8 @@ const PageFallback = () => {
       </div>
     );
   }
+  const pageShell = PAGE_SHELLS[pathname.replace(/\/$/, "")];
+  if (pageShell) return <div id="app-shell" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pageShell }} />;
   if (isPatrones) {
     // Igual que la pantalla del HTML inicial: el título y los bonos no desaparecen mientras baja el código de la página.
     const img = !customCover && !constrained ? patronesShellImg(cover, PATRONES_COVER_SRCSET, PATRONES_COVER_SIZES) : patronesShellImg(cover);

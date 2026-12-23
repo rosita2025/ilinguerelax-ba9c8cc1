@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabaseLazy";
 import { subscribeCatalogUpdates } from "@/lib/catalogSync";
 
 export interface AdminPricing {
@@ -172,7 +172,7 @@ export function useAdminPricing(sku: string): AdminPricing {
         if (cancelled) return;
       }
       if (!data) try {
-        const result = await supabase
+        const result = await (await getSupabase())
           .from("digital_products")
           .select("price_usd, price_usd_latam, price_usd_tienda, local_prices, compare_at_price_usd, compare_at_price_usd_latam, compare_at_price_usd_tienda, compare_at_price_pen, name, description, hotmart_url, store_enabled, cover_image_url, active, rating, review_count, local_usd_prices, local_compare_at_prices, gallery_images, gallery_metadata, learner_language")
 

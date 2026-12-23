@@ -79,6 +79,11 @@ const productRoutePreload = () => ({
         return [...seen].map((f) => `/${f}`).filter((u) => !html.includes(u));
       };
       const patrones = closure("pages/ProductPatronesEspeciales");
+      // Base de datos: se usa apenas abre la página, pero no la frena; baja en paralelo con prioridad baja.
+      const db = Object.values(bundle)
+        .filter((c: any) => c.type === "chunk" && Object.keys(c.modules ?? {}).some((m) => m.replace(/\\/g, "/").endsWith("integrations/supabase/client.ts")))
+        .map((c: any) => `/${c.fileName}`)
+        .filter((u) => !html.includes(u));
       const palabras5000 = closure("pages/Product5000.tsx");
       const dynamic = closure("pages/ProductDynamic");
       const home = closure("pages/Index");
@@ -90,6 +95,7 @@ const productRoutePreload = () => ({
       if (!patrones.length && !palabras5000.length && !dynamic.length && !home.length && !checkout.length) return html;
       const script =
         `<script>(function(){try{var p=location.pathname;` +
+        `${JSON.stringify(db)}.forEach(function(u){var l=document.createElement('link');l.rel='modulepreload';l.fetchPriority='low';l.href=u;document.head.appendChild(l);});` +
         // País por IP: se pide ya, en paralelo con el JS, para que precios y métodos de pago no esperen a que cargue la app.
         `if(/^\\/(products|checkouts)\\//.test(p)&&!localStorage.getItem('region_tier_v2')&&!/[?&]country=/.test(location.search)){window.__ilrGeo=fetch('https://ipapi.co/json/',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});}` +
         `var H=${JSON.stringify(home)};` +

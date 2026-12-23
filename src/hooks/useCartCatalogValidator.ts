@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useCheckoutPruebaStore } from "@/stores/checkoutStore";
 import { CHECKOUT_CATALOG } from "@/config/checkoutCatalog";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabaseLazy";
 
 /**
  * On mount, builds the allow-list of valid cart line IDs from:
@@ -31,7 +31,7 @@ export function useCartCatalogValidator() {
     (async () => {
       const valid = new Set(staticIds);
       try {
-        const { data } = await supabase
+        const { data } = await (await getSupabase())
           .from("digital_products")
           .select("sku")
           .eq("active", true);

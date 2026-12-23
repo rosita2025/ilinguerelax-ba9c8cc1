@@ -1,6 +1,6 @@
 import { isEuUser } from "@/lib/euConsent";
 import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeInBackground } from "@/lib/supabaseLazy";
 import { getClientId } from "@/lib/clientId";
 import { convertToUSD, type Currency } from "@/i18n";
 
@@ -187,7 +187,7 @@ const sendCapiEvent = (eventName: string, eventId: string, params: Record<string
   if (!hasPixelConsent() || isInternalTraffic()) return;
   try {
     const { content_name, content_ids, content_type, value, currency, num_items } = params as Record<string, unknown>;
-    void supabase.functions.invoke("meta-capi-event", {
+    invokeInBackground("meta-capi-event", {
       body: {
         event_name: eventName,
         event_id: eventId,
@@ -270,7 +270,7 @@ const logFunnelEvent = (eventName: string, params: Record<string, unknown>) => {
 
     // Tu propio uso (admin, pruebas) no debe aparecer como visitante en /admin/live.
     if (isInternalTraffic()) return;
-    void supabase.functions.invoke("log-funnel-event", {
+    invokeInBackground("log-funnel-event", {
       body: {
         event_name: eventName,
         product_id: productId,

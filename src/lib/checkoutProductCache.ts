@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabaseLazy";
 import type { CatalogItem } from "@/config/checkoutCatalog";
 
 export type CheckoutProductPayload = {
@@ -53,7 +53,7 @@ export async function loadCheckoutProduct(adminSku: string): Promise<CheckoutPro
   const [{ data, error }, { data: upRows }] = await Promise.all([
     (async () => {
       try {
-        return await supabase
+        return await (await getSupabase())
           .from("digital_products")
           .select(
             "sku, name, description, price_usd, price_usd_latam, price_usd_tienda, price_pen, cover_image_url, updated_at, is_physical, local_prices, local_usd_prices, learner_language",
@@ -67,7 +67,7 @@ export async function loadCheckoutProduct(adminSku: string): Promise<CheckoutPro
     })(),
     (async () => {
       try {
-        return await supabase
+        return await (await getSupabase())
           .from("product_upsells")
           .select("upsell_sku, discount_pct, sort_order")
           .eq("product_sku", adminSku)
@@ -93,7 +93,7 @@ export async function loadCheckoutProduct(adminSku: string): Promise<CheckoutPro
       learner_language: string | null;
     }> = [];
     try {
-      const result = await supabase
+      const result = await (await getSupabase())
         .from("digital_products")
         .select("sku, name, description, price_usd, price_usd_latam, price_usd_tienda, local_prices, cover_image_url, learner_language")
         .in("sku", skus)

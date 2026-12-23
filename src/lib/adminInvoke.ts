@@ -4,7 +4,8 @@
 // - `x-admin-2fa`: HMAC-signed session token issued by `admin-2fa` after
 //   the operator completes an email OTP challenge. Default 12h; up to 7d if
 //   the operator ticks "Confiar en este dispositivo" (persisted in localStorage).
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabaseLazy";
+import type { supabase } from "@/integrations/supabase/client";
 
 const CSRF_KEY = "ilr_admin_csrf";
 const TWOFA_TOKEN_KEY = "ilr_admin_2fa";
@@ -167,7 +168,7 @@ export async function adminInvoke<T = unknown>(fn: string, options: InvokeOption
   };
   if (twofa) headers["x-admin-2fa"] = twofa;
 
-  const res = await supabase.functions.invoke<T>(fn, { ...options, headers });
+  const res = await (await getSupabase()).functions.invoke<T>(fn, { ...options, headers });
   if (!res.error) return res;
 
   // supabase-js swallows the response body on non-2xx ("Edge Function returned

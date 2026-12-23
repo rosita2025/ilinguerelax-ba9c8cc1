@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabaseLazy";
 
 /**
  * Bandera de qué familias de método de pago (las 4 que el checkout implementa
@@ -95,6 +95,7 @@ async function loadAll() {
   if (cachePromise && Date.now() - cacheAt < CACHE_TTL_MS) return cachePromise;
   cacheAt = Date.now();
   cachePromise = (async () => {
+    const supabase = await getSupabase();
     const [{ data: regions }, { data: methods }] = await Promise.all([
       supabase.from("checkout_regions").select("code, country_codes, enabled, sort_order").eq("enabled", true),
       supabase.from("checkout_payment_methods").select("region_code, method_key, enabled, sort_order, label, note"),

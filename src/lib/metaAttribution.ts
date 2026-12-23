@@ -3,7 +3,7 @@
 // Aquí guardamos los identificadores de clic (fbc/fbp) para poder enviarlos
 // desde el servidor cuando la compra se confirma en un webhook.
 
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabaseLazy";
 import { getCookieConsent, isEuUser } from "@/lib/euConsent";
 
 const META_ATTR_KEY = "ilr_meta_paid_until";
@@ -94,7 +94,7 @@ export const saveMetaAttribution = async (email: string, country?: string | null
   const clean = (email || "").trim().toLowerCase();
   if (!clean.includes("@")) return;
   try {
-    await supabase.functions.invoke("save-meta-attribution", {
+    await (await getSupabase()).functions.invoke("save-meta-attribution", {
       body: { email: clean, fbc: attr.fbc, fbp: attr.fbp, country: country || null },
     });
   } catch { /* fire and forget */ }

@@ -1,7 +1,5 @@
 import { ensureVisitorCountry } from "@/lib/euConsent";
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
@@ -11,7 +9,7 @@ import { useCartSync } from "@/hooks/useCartSync";
 import { useCartCatalogValidator } from "@/hooks/useCartCatalogValidator";
 import { ProductViewTracker } from "@/components/ProductViewTracker";
 import { I18nProvider } from "@/i18n/I18nContext";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeInBackground } from "@/lib/supabaseLazy";
 import { LivePricesProvider } from "@/lib/livePrices";
 import { getClientId, initClientIdSync } from "@/lib/clientId";
 import { captureMetaClickId, captureAdCampaign } from "@/lib/metaAttribution";
@@ -22,6 +20,7 @@ import { patronesShellHtml, patronesShellImg } from "@/lib/patronesHero";
 import { getPatronesConnection, isPatronesConstrainedConnection } from "@/lib/patronesNetwork";
 import { readCachedCover } from "@/lib/coverImage";
 
+const Toaster = React.lazy(() => import("@/components/ui/toaster").then((m) => ({ default: m.Toaster })));
 const Index = lazy(() => import("./pages/Index"));
 import { CookieConsent } from "@/components/CookieConsent";
 const EmailSubscribePopup = lazy(() => import("@/components/EmailSubscribePopup").then((m) => ({ default: m.EmailSubscribePopup })));
@@ -131,7 +130,8 @@ const ProductDynamic = lazy(() => import("./pages/ProductDynamic"));
 const LandingVentasSEO = lazy(() => import("./pages/LandingVentasSEO.tsx"));
 const LearnCategory = lazy(() => import("./pages/LearnCategory"));
 
-import { AdminGate } from "@/components/admin/AdminGate";
+// Solo para /admin: los clientes no descargan ni la puerta del panel ni los tooltips.
+const AdminGate = React.lazy(() => import("@/components/admin/AdminShell"));
 const DejarResena = lazy(() => import("./pages/DejarResena"));
 const AmazonRedirect = lazy(() => import("./pages/AmazonRedirect"));
 const Checkout = lazy(() => import("./pages/Checkout"));
@@ -218,7 +218,7 @@ const RouteTracker = () => {
     // Visitas del propio admin / pruebas: no cuentan como visitante en Live.
     if (isInternalTraffic()) return;
     try {
-      void supabase.functions.invoke("log-funnel-event", {
+      invokeInBackground("log-funnel-event", {
         body: {
           event_name: "PageView",
           session_id: getSid(),
@@ -287,9 +287,8 @@ const App = () => (
   <HelmetProvider>
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
           <LivePricesProvider>
-            <Toaster />
+            <Suspense fallback={null}><Toaster /></Suspense>
             <Sonner />
             <BrowserRouter>
             <RouteErrorBoundary>
@@ -437,7 +436,6 @@ const App = () => (
             </RouteErrorBoundary>
           </BrowserRouter>
           </LivePricesProvider>
-        </TooltipProvider>
       </QueryClientProvider>
     </I18nProvider>
   </HelmetProvider>

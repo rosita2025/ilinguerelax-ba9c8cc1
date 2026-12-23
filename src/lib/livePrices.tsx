@@ -15,7 +15,7 @@
  * cross-sells y páginas estáticas se refrescan automáticamente sin redeploy.
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/supabaseLazy";
 import { products, type Product, type LangCode } from "@/data/products";
 import { subscribeCatalogUpdates } from "@/lib/catalogSync";
 import { updateExchangeRates, type Currency } from "@/i18n";
@@ -126,6 +126,7 @@ export function LivePricesProvider({ children }: { children: ReactNode }) {
 
     const load = async () => {
       try {
+        const supabase = await getSupabase();
         // Fetch products and exchange rates in parallel
         const [productsResp, ratesResp] = await Promise.all([
           supabase

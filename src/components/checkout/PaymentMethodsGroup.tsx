@@ -158,6 +158,8 @@ function LinkBadge() {
 // Texto por idioma (es por defecto).
 /** Países donde NO se ofrece Hotmart (a pedido de la dueña, 22-dic: Perú; el comprador paga con la tienda). */
 const HOTMART_HIDDEN_COUNTRIES = new Set(["PE"]);
+// Bre-B (Colombia) apagado: la llave @CB9CI9T68 no figura activa en los bancos (3 pedidos, 0 pagos). Poner en false cuando haya una llave probada.
+const BREB_UNAVAILABLE = true;
 /** Impuesto que Hotmart YA incluye en su total, verificado en su checkout: MX 16 % de IVA ($44,64 de $323,64) y CL 19 % ($2.667 de $16.706). */
 const HOTMART_TAX_PCT: Record<string, number> = { MX: 16, CL: 19 };
 
@@ -2839,7 +2841,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         if (m.id === "binance") return methodsConfig.binance && (country === "PE" || !LATAM_COUNTRIES.has(country)) && country !== "ES"; // sin Binance en Latinoamérica (Perú lo conserva)
         if (m.id === "clabe") return country === "MX";
         if (isManualBankId(m.id)) return manualBankFor(country)?.id === m.id; // Wise manual: SEPA (euros), Reino Unido, Canadá y China
-        if (m.id === "bre_b_co") return country === "CO"; // Bre-B manual: solo Colombia (llave Bre-B en COP)
+        if (m.id === "bre_b_co") return !BREB_UNAVAILABLE && country === "CO"; // Bre-B manual: solo Colombia (llave Bre-B en COP)
         if (m.id === "ach_us") return country === "US"; // ACH / Wire manual: solo compradores en EE. UU. (cuenta estadounidense, transferencia nacional)
         if (m.id === "paypal") return !PAYPAL_UNAVAILABLE && methodsConfig.paypal; // PayPal directo: se activa por región en /admin/checkout-methods
 
@@ -2907,7 +2909,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
   );
   // Colombia: tarjeta, Nequi, Addi, transferencia, efectivo y PayPal (orden pedido por el dueño; lo demás va después).
   if (country === "CO") {
-    const CO_ORDER = ["card", "dlocal_wallet", "whop_addi", "bre_b_co", "dlocal_cash", "paypal"];
+    const CO_ORDER = ["card", "dlocal_wallet", "whop_addi", "bre_b_co", "dlocal_cash", "paypal"]; // bre_b_co solo sale si BREB_UNAVAILABLE = false
     const coRank = (id: string) => { const i = CO_ORDER.indexOf(id); return i === -1 ? CO_ORDER.length : i; };
     methods.sort((x, y) => coRank(x.id) - coRank(y.id));
   }

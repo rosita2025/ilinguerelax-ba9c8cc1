@@ -129,9 +129,9 @@ const VALID_COUPONS: Record<string, number> = {
   NAVIDAD25: 25,
 };
 
-/** Vencimiento REAL de cupones de campaña (espejo de `COUPON_ENDS_AT` en supabase/functions/_shared/catalogPricing.ts). NAVIDAD25: hasta el 26-dic-2026 23:59 hora de Lima. */
+/** Vencimiento REAL de cupones de campaña (espejo de `COUPON_ENDS_AT` en supabase/functions/_shared/catalogPricing.ts). NAVIDAD25: hasta el 29-dic-2026 23:59 hora de Lima. */
 export const COUPON_ENDS_AT: Record<string, number> = {
-  NAVIDAD25: Date.parse("2026-12-27T04:59:59Z"),
+  NAVIDAD25: Date.parse("2026-12-30T04:59:59Z"),
 };
 
 export const couponExpired = (code: string, now: number = Date.now()): boolean => {

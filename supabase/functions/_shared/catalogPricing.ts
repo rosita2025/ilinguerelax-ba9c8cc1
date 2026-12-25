@@ -41,10 +41,10 @@ const VALID_COUPONS: Record<string, number> = {
 
 /**
  * Vencimiento REAL de cupones de campaña (espejo de `COUPON_ENDS_AT` en src/stores/checkoutStore.ts). NAVIDAD25: 25 % solo para recuperar carritos,
- * válido hasta el 26-dic-2026 23:59 (hora de Lima, UTC-5). Pasada la fecha el servidor responde 0 % aunque alguien tenga el código.
+ * válido hasta el 29-dic-2026 23:59 (hora de Lima, UTC-5). Pasada la fecha el servidor responde 0 % aunque alguien tenga el código.
  */
 export const COUPON_ENDS_AT: Record<string, number> = {
-  NAVIDAD25: Date.parse("2026-12-27T04:59:59Z"),
+  NAVIDAD25: Date.parse("2026-12-30T04:59:59Z"),
 };
 
 export function couponExpired(code: string | null | undefined, now: number = Date.now()): boolean {

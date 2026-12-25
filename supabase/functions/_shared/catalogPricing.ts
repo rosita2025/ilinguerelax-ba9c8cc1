@@ -36,7 +36,21 @@ const VALID_COUPONS: Record<string, number> = {
   PRUEBA20: 20,
   RELAX15: 15,
   PASCUA25: 25,
+  NAVIDAD25: 25,
 };
+
+/**
+ * Vencimiento REAL de cupones de campaña (espejo de `COUPON_ENDS_AT` en src/stores/checkoutStore.ts). NAVIDAD25: 25 % solo para recuperar carritos,
+ * válido hasta el 26-dic-2026 23:59 (hora de Lima, UTC-5). Pasada la fecha el servidor responde 0 % aunque alguien tenga el código.
+ */
+export const COUPON_ENDS_AT: Record<string, number> = {
+  NAVIDAD25: Date.parse("2026-12-27T04:59:59Z"),
+};
+
+export function couponExpired(code: string | null | undefined, now: number = Date.now()): boolean {
+  const end = COUPON_ENDS_AT[String(code || "").trim().toUpperCase()];
+  return typeof end === "number" && now > end;
+}
 
 /**
  * Cupones de prueba con TOTAL FIJO en USD — SE ELIMINARON de aquí porque
@@ -72,6 +86,7 @@ export function resolveCouponPercent(
 ): number {
   const upper = String(code || "").trim().toUpperCase();
   if (!upper) return 0;
+  if (couponExpired(upper)) return 0;
   const restricted = RESTRICTED_COUPONS[upper];
   if (restricted) {
     const country = String(ctx?.country || "").trim().toUpperCase();

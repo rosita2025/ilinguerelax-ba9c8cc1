@@ -126,6 +126,17 @@ const VALID_COUPONS: Record<string, number> = {
   PRUEBA20: 20,
   RELAX15: 15,
   PASCUA25: 25,
+  NAVIDAD25: 25,
+};
+
+/** Vencimiento REAL de cupones de campaña (espejo de `COUPON_ENDS_AT` en supabase/functions/_shared/catalogPricing.ts). NAVIDAD25: hasta el 26-dic-2026 23:59 hora de Lima. */
+export const COUPON_ENDS_AT: Record<string, number> = {
+  NAVIDAD25: Date.parse("2026-12-27T04:59:59Z"),
+};
+
+export const couponExpired = (code: string, now: number = Date.now()): boolean => {
+  const end = COUPON_ENDS_AT[code.trim().toUpperCase()];
+  return typeof end === "number" && now > end;
 };
 
 /**
@@ -250,6 +261,7 @@ export const useCheckoutPruebaStore = create<PruebaStore>()(
 
       applyCoupon: (code) => {
         const upper = code.trim().toUpperCase();
+        if (couponExpired(upper)) return false;
         const fixedTotal = FIXED_TOTAL_COUPONS[upper];
         if (fixedTotal) {
           const subtotal = get().items.reduce((s, i) => s + i.price * i.quantity, 0);

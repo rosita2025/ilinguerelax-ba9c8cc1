@@ -24,8 +24,8 @@ type Step = typeof STEPS[number];
 
 const SUBJECTS_ES: Record<Step, string> = {
   30: "👀 ¿Olvidaste algo? Tu carrito sigue esperándote",
-  1440: "⏰ Tu carrito te está esperando — recupéralo hoy",
-  10080: "Última llamada: tu carrito expira pronto (-10% con NEW10)",
+  1440: "Tu carrito te está esperando",
+  10080: "Tu compra sigue esperándote (10 % de descuento con NEW10)",
 };
 
 interface ProductItem {
@@ -43,9 +43,9 @@ function buildHtml(opts: {
 }): string {
   const greeting = opts.name ? `Hola ${escapeHtml(opts.name)}` : "Hola";
   const stepMsg: Record<Step, string> = {
-    30: "Notamos que hace unos minutos comenzaste tu compra y no la terminaste. Tus productos siguen reservados — retómalos en 1 clic.",
-    1440: "Ayer dejaste tu compra sin finalizar. Te la reservamos para que la retomes fácilmente.",
-    10080: `Es la última llamada: tu carrito expira pronto. ${opts.coupon ? `Usa el código <strong>${opts.coupon}</strong> y obtén 10% de descuento.` : "Aprovecha antes que se libere el stock."}`,
+    30: "Notamos que hace unos minutos comenzaste tu compra y no la terminaste. Puedes retomarla en 1 clic.",
+    1440: "Ayer dejaste tu compra sin finalizar. Cuando quieras, puedes retomarla desde aquí.",
+    10080: `Si todavía quieres tu compra, aquí tienes el enlace. Este es el último correo que te mandamos sobre tu carrito.${opts.coupon ? ` Con el código <strong>${opts.coupon}</strong> tienes 10 % de descuento.` : ""}`,
   };
 
   const productsHtml = opts.products.map((p) => `

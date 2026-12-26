@@ -158,8 +158,8 @@ export function useAbandonedCheckoutTracker(slug: string | undefined, productNam
       } catch (err) {
         console.warn("abandoned-cart track failed", err);
       }
-      // 2.5 s: da tiempo a terminar de escribir el correo antes de capturar.
-    }, 2500);
+      // 10 s: da tiempo a terminar de escribir y corregir el correo antes de capturar (a 2,5 s se guardaban todas las versiones mal escritas).
+    }, 10000);
 
 
     return () => {

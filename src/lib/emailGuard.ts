@@ -83,6 +83,9 @@ function editDistance(a: string, b: string): number {
 /** Corrige el dominio si coincide con un typo conocido o con una variante de un dominio confiable. */
 function fixDomain(domain: string): string {
   if (TYPO_DOMAINS[domain]) return TYPO_DOMAINS[domain];
+  // "hotmail.com.com" / "gmail.com.202.com" -> dominio confiable repetido o con basura numérica detrás
+  const dupTld = domain.match(/^(gmail|hotmail|outlook|yahoo|icloud|live)\.com\.(com|\d.*)$/);
+  if (dupTld) return `${dupTld[1]}.com`;
   if (TRUSTED_DOMAINS.has(domain) || BLOCKED_DOMAINS.has(domain)) return domain;
   // "yahoo.com.mxm1" / "gmail.comx" -> recorta la basura final si el prefijo es confiable
   for (const trusted of TRUSTED_DOMAINS) {

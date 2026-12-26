@@ -105,6 +105,9 @@ function emptyRules(): EmailRules {
 function fixDomain(domain: string, rules: EmailRules): string {
   if (rules.typos[domain]) return rules.typos[domain];
   if (TYPO_DOMAINS[domain]) return TYPO_DOMAINS[domain];
+  // "hotmail.com.com" / "gmail.com.202.com" -> dominio confiable repetido o con basura numérica detrás
+  const dupTld = domain.match(/^(gmail|hotmail|outlook|yahoo|icloud|live)\.com\.(com|\d.*)$/);
+  if (dupTld) return `${dupTld[1]}.com`;
   const trustedAll = new Set([...TRUSTED_DOMAINS, ...rules.allowDomains]);
   if (trustedAll.has(domain) || BLOCKED_DOMAINS.has(domain) || rules.blockDomains.has(domain)) return domain;
   for (const trusted of trustedAll) {

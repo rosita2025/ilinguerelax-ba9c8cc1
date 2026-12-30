@@ -37,6 +37,7 @@ const VALID_COUPONS: Record<string, number> = {
   RELAX15: 15,
   PASCUA25: 25,
   NAVIDAD25: 25,
+  NEW20: 20,
 };
 
 /**
@@ -45,6 +46,8 @@ const VALID_COUPONS: Record<string, number> = {
  */
 export const COUPON_ENDS_AT: Record<string, number> = {
   NAVIDAD25: Date.parse("2026-12-30T04:59:59Z"),
+  // NEW20: 20 % para todos los productos y países, hasta el 2-ene-2027 23:59 hora de Lima.
+  NEW20: Date.parse("2027-01-03T04:59:59Z"),
 };
 
 export function couponExpired(code: string | null | undefined, now: number = Date.now()): boolean {

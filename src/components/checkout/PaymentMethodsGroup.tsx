@@ -1613,7 +1613,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     setMethodError(null);
 
     try {
-      await supabase.from("manual_payments").insert({
+      const { error: insertError } = await supabase.from("manual_payments").insert({
         order_number: orderNumber,
         buyer_name: s.buyer.fullName.trim(),
         buyer_email: s.buyer.email.trim().toLowerCase(),
@@ -1626,6 +1626,11 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         items: s.items.map((i) => ({ sku: i.id, name: i.name, quantity: i.quantity, price: i.price })),
         status: "pending",
       });
+      if (insertError) {
+        // Antes se ignoraba el error: el comprador veía «pendiente» y abría WhatsApp aunque el pedido NO se hubiera guardado.
+        trackPaymentError({ provider: "yape_plin", skus: s.items.map((i) => i.id), reason: `manual_payment_not_saved: ${insertError.message}`, value: Number(totalUsd), currency: "USD" });
+        throw new Error("No pudimos guardar tu pedido. Todavía no hagas el pago; si ya lo hiciste, escríbenos por WhatsApp con tu comprobante.");
+      }
 
       supabase.functions.invoke("send-transactional-email", {
         body: {
@@ -1730,7 +1735,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     setMethodError(null);
 
     try {
-      await supabase.from("manual_payments").insert({
+      const { error: insertError } = await supabase.from("manual_payments").insert({
         order_number: orderNumber,
         buyer_name: s.buyer.fullName.trim(),
         buyer_email: s.buyer.email.trim().toLowerCase(),
@@ -1743,6 +1748,11 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         items: s.items.map((i) => ({ sku: i.id, name: i.name, quantity: i.quantity, price: i.price })),
         status: "pending",
       });
+      if (insertError) {
+        // Antes se ignoraba el error: el comprador veía «pendiente» y abría WhatsApp aunque el pedido NO se hubiera guardado.
+        trackPaymentError({ provider: "binance_pay", skus: s.items.map((i) => i.id), reason: `manual_payment_not_saved: ${insertError.message}`, value: Number(totalUsd), currency: "USD" });
+        throw new Error("No pudimos guardar tu pedido. Todavía no hagas el pago; si ya lo hiciste, escríbenos por WhatsApp con tu comprobante.");
+      }
 
       supabase.functions.invoke("send-transactional-email", {
         body: {
@@ -1875,7 +1885,7 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
     setMethodError(null);
 
     try {
-      await supabase.from("manual_payments").insert({
+      const { error: insertError } = await supabase.from("manual_payments").insert({
         order_number: orderNumber,
         buyer_name: s.buyer.fullName.trim(),
         buyer_email: s.buyer.email.trim().toLowerCase(),
@@ -1888,6 +1898,10 @@ export const PaymentMethodsGroup = memo(function PaymentMethodsGroup({ parentSku
         items: s.items.map((i) => ({ sku: i.id, name: i.name, quantity: i.quantity, price: i.price })),
         status: "pending",
       });
+      if (insertError) {
+        trackPaymentError({ provider: "clabe_mx", skus: s.items.map((i) => i.id), reason: `manual_payment_not_saved: ${insertError.message}`, value: Number(totalUsd), currency: "USD" });
+        throw new Error("No pudimos guardar tu pedido. Todavía no hagas el pago; si ya lo hiciste, escríbenos por WhatsApp con tu comprobante.");
+      }
 
       supabase.functions.invoke("send-transactional-email", {
         body: {

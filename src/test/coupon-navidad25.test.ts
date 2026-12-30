@@ -37,4 +37,17 @@ describe("cupón NAVIDAD25 (25 %, vence el 29-dic-2026 23:59 hora de Lima)", () 
     expect(couponExpired("NEW10")).toBe(false);
     expect(useCheckoutPruebaStore.getState().applyCoupon("NEW10")).toBe(true);
   });
+
+  it("NEW20 (20 %) vale en cualquier país hasta el 2-ene-2027 23:59 hora de Lima y luego vence", () => {
+    expect(server).toMatch(/NEW20: 20/);
+    expect(server).toContain('NEW20: Date.parse("2027-01-03T04:59:59Z")');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-02T22:00:00-05:00"));
+    expect(useCheckoutPruebaStore.getState().applyCoupon("new20")).toBe(true);
+    expect(useCheckoutPruebaStore.getState().couponPercent).toBe(20);
+    vi.setSystemTime(new Date("2027-01-03T00:30:00-05:00"));
+    expect(couponExpired("NEW20")).toBe(true);
+    useCheckoutPruebaStore.setState({ coupon: null, couponPercent: 0 });
+    expect(useCheckoutPruebaStore.getState().applyCoupon("NEW20")).toBe(false);
+  });
 });
